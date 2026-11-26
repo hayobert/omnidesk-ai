@@ -37,7 +37,7 @@
   - [5.3 邀请成员](#53-邀请成员)
   - [5.4 角色与权限](#54-角色与权限)
 - [6. 页面地图与截图导览](#6-页面地图与截图导览)
-  - [6.1 截图导览](#61-截图导览)
+  - [6.1 视频巡览](#61-视频巡览)
 - [7. 功能使用指南（按页面）](#7-功能使用指南按页面)
   - [7.1 工作概览](#71-工作概览)
   - [7.2 客服工作台](#72-客服工作台)
@@ -208,13 +208,16 @@ curl -i http://127.0.0.1:8080/readyz
 # 在 postgres 容器内建临时库，把 init.sql 通过 stdin 灌入
 docker compose exec -T postgres psql -U omnidesk -d omnidesk \
   -c "CREATE DATABASE omnidesk_verify;"
+# 注意：app_db_password 必须使用 .env 中 APP_DB_PASSWORD 的真实值；
+# init.sql 会 CREATE/ALTER ROLE omnidesk_app，传临时密码会改掉运行中 API 使用的角色密码。
+APP_DB_PASSWORD=$(grep -E '^APP_DB_PASSWORD=' .env | cut -d= -f2-)
 docker compose exec -T postgres psql -U omnidesk -d omnidesk_verify \
-  -v ON_ERROR_STOP=1 -v app_db_user=omnidesk_app -v app_db_password=verify_temp_pass \
+  -v ON_ERROR_STOP=1 -v app_db_user=omnidesk_app -v app_db_password="$APP_DB_PASSWORD" \
   -f - < migrations/init.sql
 # 应输出大量 CREATE TABLE / GRANT，最后两行 INSERT 0 3 / INSERT 0 48（套餐与权限）
 ```
 
-> 初始化脚本已在全新库上实测通过，覆盖 78 张业务表、73 张强制 RLS 表、默认套餐与权限。旧库如果缺少 006–008 的字段或 `account_workspaces` 的 `joined_at`，需要手工执行对应编号脚本。
+> 初始化脚本已在全新库上实测通过，覆盖 78 张业务表、73 张强制 RLS 表、默认套餐与权限。旧库如果缺少 006–008 的字段或 `account_workspaces` 的 `joined_at`，需要手工执行对应编号脚本。验证结束记得 `DROP DATABASE omnidesk_verify;`。
 
 ### 3.5 本地开发启动
 
@@ -342,41 +345,38 @@ cd web && npm ci && npm run dev
 
 另有 `/platform-admin` 为不带侧栏的独立平台管理入口；`/accept-invitation` 为邀请落地页。头像下拉中的「个人设置」项当前未绑定跳转，请从左侧菜单进入 `/settings`。
 
-### 6.1 截图导览
+### 6.1 视频巡览
 
-下图按菜单分组展示各页面真实界面（1440×900 视口），可先整体扫一遍建立印象，再读第 7 章的具体操作说明。
+一段约 1 分钟的真实界面巡览：从工作概览出发，按左侧菜单顺序走过客服工作台、客户与增长、团队协作、分析与配置，并演示营销页的 Tab 切换和团队页的邀请弹窗。
 
-**客服工作台**
+<video src="https://github.com/hayobert/omnidesk-ai/raw/main/docs/omnidesk-tour.mp4" poster="https://github.com/hayobert/omnidesk-ai/raw/main/docs/screenshots/01-dashboard.png" controls playsinline width="100%"></video>
 
-| 会话收件箱 | 客服运营 |
-| --- | --- |
-| ![会话收件箱](docs/screenshots/02-inbox.png) | ![客服运营](docs/screenshots/03-support.png) |
-| ![AI 质检中心](docs/screenshots/04-quality.png) | ![工单中心](docs/screenshots/05-tickets.png) |
+如果播放器未显示，可 [直接下载 MP4](docs/omnidesk-tour.mp4)（1440×900，H.264，约 1.1 MB）。
 
-**客户与增长**
+**章节时间点**
 
-| 客户管理 | 客户运营 CRM |
-| --- | --- |
-| ![客户管理](docs/screenshots/06-customers.png) | ![客户运营 CRM](docs/screenshots/07-crm.png) |
-| **营销活动** | |
-| ![营销活动](docs/screenshots/08-marketing.png) | |
+| 时间 | 页面 | 看点 |
+| --- | --- | --- |
+| 00:02 | 工作概览 | 客户、会话、工单、AI 服务健康度 |
+| 00:05 | 会话收件箱 | 实时会话列表与接待区 |
+| 00:09 | 客服运营 | 坐席状态、快捷回复与 SLA |
+| 00:12 | AI 质检中心 | 质检报告与风险复核 |
+| 00:15 | 工单中心 | 工单列表与状态流转 |
+| 00:18 | 客户管理 | 客户档案入口 |
+| 00:21 | 客户运营 CRM | 生命周期、分群、跟进 |
+| 00:25 | 营销活动 | 切换「营销模板 / 渠道配置 / 活动列表」 |
+| 00:28 | 团队与权限 | 打开「邀请成员」弹窗 |
+| 00:31 | 知识库 / RAG | 文档与检索测试 |
+| 00:34 | 渠道管理 | Web / API / WhatsApp / Telegram 接入 |
+| 00:37 | 自动化工作流 | 事件 + 条件 + 动作 |
+| 00:41 | 数据分析中心 | 会话、渠道、坐席、AI 报表 |
+| 00:44 | AI 模型配置 | 聊天 / Embedding / Rerank |
+| 00:47 | 套餐与用量 | 订阅与账单 |
+| 00:50 | 个人设置 | 头像、工作空间、密码 |
+| 00:53 | SaaS 平台管理 | 平台密钥入口 |
+| 00:57 | 结束 | 起点与文档入口 |
 
-**团队与协作**
-
-| 团队与权限 | 知识库 / RAG |
-| --- | --- |
-| ![团队与权限](docs/screenshots/09-team.png) | ![知识库](docs/screenshots/10-knowledge.png) |
-| ![渠道管理](docs/screenshots/11-channels.png) | ![自动化工作流](docs/screenshots/12-workflows.png) |
-
-**分析与配置**
-
-| 数据分析中心 | AI 模型配置 |
-| --- | --- |
-| ![数据分析](docs/screenshots/13-analytics.png) | ![AI 模型配置](docs/screenshots/14-ai.png) |
-| ![套餐与用量](docs/screenshots/15-billing.png) | ![个人设置](docs/screenshots/16-settings.png) |
-| ![SaaS 平台管理](docs/screenshots/17-platform.png) | ![工作概览](docs/screenshots/01-dashboard.png) |
-
-> 截图来自本地演示工作空间 `habo`，数据为演示数据；不同权限账号看到的菜单和数据会不同。
+> 视频录制于本地演示工作空间 `habo`，数据为演示数据；不同权限账号看到的菜单和数据会不同。逐页静态截图仍保留在 `docs/screenshots/`，可作为离线参考。
 
 ---
 
@@ -384,7 +384,6 @@ cd web && npm ci && npm run dev
 
 ### 7.1 工作概览
 
-![7.1 工作概览](docs/screenshots/01-dashboard.png)
 
 路径 `/`。查看客户总数、近期会话、工单总览、AI 服务状态（按是否有已激活模型判断「已配置 / 待配置」）；「最近会话」展示前 6 条并可点「查看全部」跳到 `/inbox`；「平台能力」区展示 Eino、Redis Streams、RLS 等能力，并按 30 秒轮询 `/readyz`。
 
@@ -394,7 +393,6 @@ cd web && npm ci && npm run dev
 
 #### 7.2.1 会话收件箱
 
-![7.2.1 会话收件箱](docs/screenshots/02-inbox.png)
 
 路径 `/inbox`，三栏式实时接待台：左侧会话列表，中间聊天区，右侧客户信息。
 
@@ -410,7 +408,6 @@ cd web && npm ci && npm run dev
 
 #### 7.2.2 客服运营
 
-![7.2.2 客服运营](docs/screenshots/03-support.png)
 
 路径 `/support`。顶部切换自身接待状态（在线接待 / 忙碌 / 暂时离开 / 离线），默认最大并发 5。8 项指标含开放会话、待处理、未分配、今日已解决、在线坐席、SLA 临近/超时、SLA 已超时、平均首次响应。
 
@@ -423,7 +420,6 @@ cd web && npm ci && npm run dev
 
 #### 7.2.3 AI 质检中心
 
-![7.2.3 AI 质检中心](docs/screenshots/04-quality.png)
 
 路径 `/quality`。输入会话 UUID，点「分析会话并生成质检报告」（至少 2 条文本消息），分析需求理解、礼貌表达、准确性、流程合规、问题解决，使用当前租户默认聊天模型。
 
@@ -433,7 +429,6 @@ cd web && npm ci && npm run dev
 
 #### 7.2.4 工单中心
 
-![7.2.4 工单中心](docs/screenshots/05-tickets.png)
 
 路径 `/tickets`。新建工单：关联客户、主题、问题描述、优先级（低/普通/高/紧急，默认普通）。列表可直接改状态（待处理/等待中/处理中/已解决/已关闭）。详情抽屉含基本信息、问题描述、处理备注（可勾选「内部备注」仅团队可见）。
 
@@ -443,7 +438,6 @@ cd web && npm ci && npm run dev
 
 #### 7.3.1 客户管理与客户档案
 
-![7.3.1 客户管理与客户档案](docs/screenshots/06-customers.png)
 
 客户管理 `/customers`：按姓名/邮箱/电话搜索，每页 20 条；「新增客户」填姓名、邮箱、电话；「查看档案」进入 `/customers/:customerID`。
 
@@ -460,7 +454,6 @@ cd web && npm ci && npm run dev
 
 #### 7.3.2 客户运营 CRM
 
-![7.3.2 客户运营 CRM](docs/screenshots/07-crm.png)
 
 路径 `/crm`。统计 5 个生命周期阶段数量、逾期跟进、近 30 天互动客户、重复联系客户。
 
@@ -479,7 +472,6 @@ cd web && npm ci && npm run dev
 
 #### 7.4.1 知识库 / RAG
 
-![7.4.1 知识库 / RAG](docs/screenshots/10-knowledge.png)
 
 路径 `/knowledge`。创建知识库，上传文档后系统生成向量并索引；检索测试输入问题查看召回片段与得分（混合召回 + Rerank）。
 
@@ -491,7 +483,6 @@ cd web && npm ci && npm run dev
 
 #### 7.4.2 渠道管理
 
-![7.4.2 渠道管理](docs/screenshots/11-channels.png)
 
 路径 `/channels`。新建渠道：名称、类型（Web Widget / Server API / WhatsApp Cloud API / Telegram Bot）、允许访问的域名。
 
@@ -503,7 +494,6 @@ cd web && npm ci && npm run dev
 
 #### 7.4.3 自动化工作流
 
-![7.4.3 自动化工作流](docs/screenshots/12-workflows.png)
 
 路径 `/workflows`。用事件触发 + 条件 + 动作自动执行重复客服操作。
 
@@ -518,7 +508,6 @@ cd web && npm ci && npm run dev
 
 #### 7.5.1 数据分析中心
 
-![7.5.1 数据分析中心](docs/screenshots/13-analytics.png)
 
 路径 `/analytics`。近 7/30/90 天预设或自定义起止日期；KPI 含新增会话、已解决会话、消息总量、AI Tokens（含调用次数），次级含处理中、平均首次响应、AI 平均延迟。
 
@@ -528,7 +517,6 @@ cd web && npm ci && npm run dev
 
 #### 7.5.2 AI 模型配置
 
-![7.5.2 AI 模型配置](docs/screenshots/14-ai.png)
 
 路径 `/ai`。配置驱动 AI 接待、知识库检索和质检的模型。
 
@@ -539,19 +527,16 @@ cd web && npm ci && npm run dev
 
 #### 7.5.3 套餐与用量
 
-![7.5.3 套餐与用量](docs/screenshots/15-billing.png)
 
 路径 `/billing`，只读页面：当前套餐、状态、用量明细、可用套餐、账单记录（金额按分转元）。
 
 #### 7.5.4 个人设置
 
-![7.5.4 个人设置](docs/screenshots/16-settings.png)
 
 路径 `/settings`。选预设颜色头像或上传本地图片（base64）、修改显示名称（≤128）、「更名工作空间」（≤128）、修改密码（当前密码 + 新密码至少 12 位，成功后退出登录）。
 
 #### 7.5.5 SaaS 平台管理
 
-![7.5.5 SaaS 平台管理](docs/screenshots/17-platform.png)
 
 路径 `/platform` 或独立入口 `/platform-admin`。平台方跨租户管理，不是租户管理员功能。
 
@@ -563,7 +548,6 @@ cd web && npm ci && npm run dev
 
 ## 8. 营销活动完整实操
 
-![营销活动页面](docs/screenshots/08-marketing.png)
 
 营销页有三个 Tab：**营销活动**、**营销模板**、**渠道配置**。
 
