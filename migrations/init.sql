@@ -880,7 +880,6 @@ CREATE TABLE public.marketing_recipients (
     provider_message_id character varying(128) DEFAULT ''::character varying NOT NULL,
     recipient_token uuid DEFAULT gen_random_uuid() NOT NULL,
     status character varying(20) DEFAULT 'queued'::character varying NOT NULL,
-    provider_message_id character varying(255),
     error_message character varying(500),
     queued_at timestamp with time zone DEFAULT now() NOT NULL,
     sent_at timestamp with time zone,
@@ -976,10 +975,6 @@ ALTER TABLE ONLY public.marketing_campaigns
     ADD CONSTRAINT marketing_campaigns_tenant_id_provider_id_fkey
     FOREIGN KEY (tenant_id, provider_id) REFERENCES public.marketing_providers(tenant_id, id) ON DELETE SET NULL;
 
-ALTER TABLE ONLY public.marketing_templates
-    ADD CONSTRAINT marketing_templates_tenant_id_provider_id_fkey
-    FOREIGN KEY (tenant_id, provider_id) REFERENCES public.marketing_providers(tenant_id, id) ON DELETE SET NULL;
-
 CREATE TABLE public.marketing_suppressions (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     tenant_id uuid NOT NULL,
@@ -1012,6 +1007,10 @@ CREATE TABLE public.marketing_templates (
     CONSTRAINT marketing_templates_tenant_id_created_by_fkey FOREIGN KEY (tenant_id, created_by) REFERENCES public.users(tenant_id, id) ON DELETE SET NULL,
     CONSTRAINT marketing_templates_tenant_id_fkey FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE
 );
+
+ALTER TABLE ONLY public.marketing_templates
+    ADD CONSTRAINT marketing_templates_tenant_id_provider_id_fkey
+    FOREIGN KEY (tenant_id, provider_id) REFERENCES public.marketing_providers(tenant_id, id) ON DELETE SET NULL;
 
 CREATE TABLE public.member_invitations (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -1445,20 +1444,21 @@ CREATE TABLE public.workflow_run_steps (
 
 
 -- ---------------------------------------------------------------- functions
-CREATE FUNCTION public.account_workspaces(p_account_id uuid) RETURNS TABLE(tenant_id uuid, name character varying, slug character varying, member_id uuid, member_status character varying, is_personal boolean, role_codes text[])
+CREATE FUNCTION public.account_workspaces(p_account_id uuid) RETURNS TABLE(tenant_id uuid, name character varying, slug character varying, member_id uuid, member_status character varying, is_personal boolean, role_codes text[], joined_at timestamp with time zone)
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
  SELECT t.id, t.name, t.slug, u.id, u.status,
         (t.personal_account_id IS NOT NULL AND t.personal_account_id = p_account_id) AS is_personal,
-        COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS role_codes
+        COALESCE(array_agg(r.code ORDER BY r.code) FILTER (WHERE r.code IS NOT NULL), ARRAY[]::text[]) AS role_codes,
+        u.created_at AS joined_at
  FROM users u
  JOIN tenants t ON t.id = u.tenant_id
  LEFT JOIN user_roles ur ON ur.tenant_id = u.tenant_id AND ur.user_id = u.id
  LEFT JOIN roles r ON r.tenant_id = ur.tenant_id AND r.id = ur.role_id
  WHERE u.account_id = p_account_id AND u.status = 'active' AND t.status = 'active'
- GROUP BY t.id, t.name, t.slug, u.id, u.status, t.personal_account_id
- ORDER BY (t.personal_account_id IS NOT NULL AND t.personal_account_id = p_account_id) DESC, t.name, t.slug;
+ GROUP BY t.id, t.name, t.slug, u.id, u.status, t.personal_account_id, u.created_at
+ ORDER BY is_personal DESC, joined_at ASC, t.name, t.slug;
 $$;
 
 CREATE FUNCTION public.claim_knowledge_index_job(p_stale_seconds integer DEFAULT 300) RETURNS TABLE(id uuid, tenant_id uuid, knowledge_base_id uuid, document_id uuid)
