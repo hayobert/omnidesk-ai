@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniDesk 在线客服组件预览</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f4f6fb;color:#172033}
+    .bar{height:64px;background:#fff;border-bottom:1px solid #e7eaf1;display:flex;align-items:center;padding:0 max(24px,calc((100vw - 1080px)/2));font-weight:750}
+    main{max-width:1080px;margin:72px auto;padding:0 24px}.hero{max-width:650px;background:#fff;border:1px solid #e8ebf2;border-radius:20px;padding:44px;box-shadow:0 10px 35px rgba(28,39,70,.05)}
+    h1{font-size:34px;margin:0 0 14px;letter-spacing:-1px}.lead{font-size:16px;line-height:1.8;color:#657187}.hint{margin-top:30px;background:#f1f0ff;border-radius:12px;padding:14px 16px;color:#5149c7;font-size:13px;line-height:1.7}
+    code{font-family:ui-monospace,monospace}
+  </style>
+</head>
+<body>
+  <div class="bar">OmniDesk AI · 在线客服组件预览</div>
+  <main>
+    <section class="hero">
+      <h1>欢迎来到我们的网站</h1>
+      <p class="lead">这是一个模拟企业官网的预览页面。右下角已经加载 OmniDesk 在线客服组件。点击按钮即可测试访客会话、消息发送和客服回复。</p>
+      <div class="hint">提示：请从管理后台的「渠道管理」复制组件预览链接。预览链接会自动带入当前 Web 渠道 Public Key。</div>
+    </section>
+  </main>
+  <script>
+    (function(){
+      var params=new URLSearchParams(location.search);
+      var key=params.get('publicKey');
+      if(!key){console.warn('缺少 publicKey 参数，请从渠道管理页面打开预览。');return;}
+      var script=document.createElement('script');
+      script.src='/omnidesk-widget.js';script.async=true;
+      script.setAttribute('data-public-key',key);
+      script.setAttribute('data-api-base',params.get('apiBase')||new URL('/api/v1',location.origin).toString());
+      document.body.appendChild(script);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+SELECT id,tenant_id,workflow_id,workflow_version,event_id,event_type,status,attempts,trigger_payload,definition_snapshot,result,last_error,available_at,locked_at,started_at,completed_at,created_at,updated_at FROM workflow_runs WHERE tenant_id=$1 AND id=$2;

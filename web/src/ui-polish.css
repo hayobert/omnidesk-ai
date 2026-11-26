@@ -1,0 +1,226 @@
+/* ---- Global UI polish: 更鲜明、更有活力的交互体验 ---- */
+
+/* 按钮：主按钮渐变、悬浮上浮、按下回弹 */
+.ant-btn {
+  transition: background .18s ease, border-color .18s ease, color .18s ease,
+    box-shadow .18s ease, transform .14s ease !important;
+}
+.ant-btn-primary {
+  background: linear-gradient(135deg, #6f66ec 0%, #584fd2 100%) !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px rgba(99, 91, 219, .26) !important;
+}
+.ant-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #8077f6 0%, #665ce0 100%) !important;
+  box-shadow: 0 7px 18px rgba(99, 91, 219, .36) !important;
+  transform: translateY(-1px) !important;
+}
+.ant-btn-primary:active:not(:disabled) {
+  background: linear-gradient(135deg, #6158dd 0%, #4d44c4 100%) !important;
+  box-shadow: 0 2px 6px rgba(99, 91, 219, .28) !important;
+  transform: translateY(0) !important;
+}
+.ant-btn-default:hover:not(:disabled) {
+  color: #584fd2 !important;
+  border-color: #a9a2ee !important;
+  background: #faf9ff !important;
+}
+.ant-btn-default:active:not(:disabled) {
+  color: #473ec0 !important;
+  border-color: #8f86e6 !important;
+  background: #f4f2ff !important;
+}
+.ant-btn-text:hover:not(:disabled) { background: #f2f1ff !important; color: #584fd2 !important; }
+.ant-btn-dangerous.ant-btn-primary {
+  background: linear-gradient(135deg, #f0656a 0%, #d93f45 100%) !important;
+  box-shadow: 0 4px 12px rgba(229, 72, 77, .24) !important;
+}
+.ant-btn-dangerous.ant-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f5787d 0%, #e35258 100%) !important;
+  box-shadow: 0 7px 18px rgba(229, 72, 77, .32) !important;
+}
+.ant-btn .anticon + span, .ant-btn > span + .anticon { margin-inline-start: 6px; }
+.ant-btn-loading-icon .anticon { animation: ui-spin .8s linear infinite; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+
+/* 表单控件：聚焦光环、悬浮描边 */
+.ant-input, .ant-input-affix-wrapper, .ant-select-selector, .ant-picker {
+  transition: border-color .18s ease, box-shadow .18s ease !important;
+}
+.ant-input:hover, .ant-input-affix-wrapper:hover, .ant-select-selector:hover, .ant-picker:hover {
+  border-color: #a9a2ee !important;
+}
+.ant-input:focus, .ant-input-affix-wrapper-focused, .ant-select-focused .ant-select-selector, .ant-picker-focused {
+  border-color: #756de6 !important;
+  box-shadow: 0 0 0 3px rgba(99, 91, 219, .12) !important;
+}
+.ant-form-item-label > label { font-weight: 650; color: #3b4658; }
+.ant-form-item-explain-error { font-size: 12px; }
+
+/* 卡片：悬浮轻微上浮与阴影增强 */
+.surface-card, .metric-card, .knowledge-card {
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease !important;
+}
+.surface-card:hover, .metric-card:hover, .knowledge-card:hover {
+  transform: translateY(-2px);
+  border-color: #dcd9f7;
+  box-shadow: 0 12px 30px rgba(48, 42, 110, .10) !important;
+}
+.metric-card .ant-card-body { padding: 20px; }
+.metric-card .ant-statistic-content-value { letter-spacing: -.5px; }
+
+/* 表格：行悬浮高亮、分页器收紧 */
+.ant-table-wrapper .ant-table-thead > tr > th { letter-spacing: .2px; }
+.ant-table-wrapper .ant-table-tbody > tr { transition: background .14s ease; }
+.ant-table-wrapper .ant-table-tbody > tr:hover > td { background: #f7f6ff !important; }
+.ant-table-wrapper .ant-pagination { margin-top: 16px !important; }
+.ant-pagination .ant-pagination-item-active {
+  background: linear-gradient(135deg, #6f66ec, #584fd2) !important;
+  border-color: transparent !important;
+}
+.ant-pagination .ant-pagination-item-active a { color: #fff !important; }
+
+/* 标签与状态：更鲜明 */
+.ant-tag { font-weight: 600; letter-spacing: .1px; }
+.ant-badge-status-dot { box-shadow: 0 0 0 3px rgba(26, 167, 119, .12); }
+
+/* 弹窗：标题强调条、内容留白、按钮区 right-rhythm */
+.ant-modal-content { border-radius: 16px !important; overflow: hidden; }
+.ant-modal-header { padding: 18px 24px !important; border-bottom: 1px solid #f0f2f7 !important; }
+.ant-modal-title { font-size: 16px !important; font-weight: 750 !important; color: #1c2434 !important; }
+.ant-modal-body { padding: 22px 24px !important; }
+.ant-modal-footer { padding: 14px 24px !important; border-top: 1px solid #f0f2f7 !important; }
+.ant-modal-footer .ant-btn + .ant-btn { margin-inline-start: 10px !important; }
+.ant-modal-close { top: 14px !important; }
+
+/* Drawer / 下拉菜单：柔和过渡 */
+.ant-dropdown-menu { box-shadow: 0 12px 32px rgba(37, 48, 85, .14) !important; border-radius: 12px !important; }
+.ant-dropdown-menu-item { border-radius: 8px !important; }
+.ant-select-item-option { border-radius: 8px !important; margin: 2px 4px !important; }
+.ant-tooltip-inner { border-radius: 8px !important; padding: 7px 11px !important; font-size: 12px !important; }
+
+/* 空状态：留白更舒适 */
+.ant-empty { padding: 26px 12px !important; }
+.ant-empty-description { color: #8b95a6 !important; font-size: 12px !important; }
+
+/* 页面进入动效：轻量淡入上浮 */
+.page-wrap, .inbox-page { animation: ui-page-in .28s ease both; }
+@keyframes ui-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 工作空间切换：可点击反馈 */
+.tenant-switch { cursor: pointer !important; transition: background .18s ease, border-color .18s ease, transform .14s ease !important; }
+.tenant-switch:hover { background: #f4f2ff !important; border-color: #d7d2f6 !important; transform: translateY(-1px); }
+.tenant-switch:active { transform: translateY(0); }
+
+/* 自定义细滚动条 */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d8dde8; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #b7bfd1; border: 2px solid transparent; background-clip: padding-box; }
+
+/* 信息层级：标题、说明文字与卡片保持统一节奏 */
+.page-heading, .inbox-titlebar { gap: 12px; }
+.page-heading .ant-typography-secondary { line-height: 1.6; }
+.surface-card, .metric-card, .knowledge-card { border-color: #e8edf4; }
+.metric-card .ant-statistic-content-value { font-weight: 800; }
+.chat-header-subject .ant-typography { font-size: 11px !important; }
+.chat-header-actions .ant-btn-default { box-shadow: none !important; }
+.inbox-page .ant-list-item-meta-title { margin-bottom: 3px !important; }
+
+/* ---- Visual refresh: 统一配色、层次与质感（保持高对比度） ---- */
+:root {
+  --ui-primary: #635bdb;
+  --ui-primary-deep: #4f46c4;
+  --ui-ink: #172235;
+  --ui-line: #e6ebf3;
+  --ui-shadow: 0 8px 26px rgba(29, 42, 70, .06);
+}
+.app-layout.ant-layout {
+  background: radial-gradient(1100px 520px at 88% -12%, #ececff 0%, transparent 62%), #f5f7fb;
+}
+.app-sider.ant-layout-sider {
+  background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+  border-right: 1px solid var(--ui-line);
+}
+.brand-lockup { height: 86px; border-bottom-color: #eef1f7; }
+.brand-mark { border-radius: 13px; box-shadow: 0 8px 18px rgba(99, 91, 219, .26); }
+.tenant-switch {
+  background: linear-gradient(135deg, #f7f6ff 0%, #f9fbff 100%);
+  border-color: #e7e4fb;
+  box-shadow: 0 2px 8px rgba(99, 91, 219, .05);
+}
+.tenant-dot { box-shadow: 0 0 0 4px rgba(39, 180, 126, .12); }
+.main-menu .ant-menu-item, .main-menu .ant-menu-submenu-title { border-radius: 11px !important; }
+.main-menu .ant-menu-item-selected {
+  background: linear-gradient(90deg, #eeedff 0%, #f7f6ff 100%) !important;
+  box-shadow: inset 3px 0 0 var(--ui-primary);
+  font-weight: 700;
+}
+.main-menu .ant-menu-submenu-selected > .ant-menu-submenu-title { color: var(--ui-primary-deep) !important; font-weight: 700; }
+.sider-footer { letter-spacing: .2px; }
+.app-header {
+  background: rgba(255, 255, 255, .88);
+  border-bottom: 1px solid var(--ui-line);
+  box-shadow: 0 2px 12px rgba(29, 42, 70, .03);
+}
+.breadcrumb-muted { color: #8a94a6; }
+.header-status { color: #2e8f6b; font-weight: 600; }
+.profile-button { border-radius: 12px !important; padding-inline: 8px !important; }
+.surface-card, .metric-card, .knowledge-card {
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
+  box-shadow: var(--ui-shadow);
+  background: #fff;
+}
+.surface-card > .ant-card-head {
+  background: linear-gradient(90deg, #fbfcff 0%, #fff 100%);
+  border-bottom-color: #eef1f7;
+}
+.metric-card { position: relative; overflow: hidden; }
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #756ee8, #4d9de0);
+}
+.metric-card .ant-statistic-content-value {
+  font-family: Manrope, Inter, sans-serif;
+  font-size: 28px !important;
+  font-weight: 800 !important;
+  color: var(--ui-ink);
+}
+.metric-top > .ant-typography { color: #5d687a; font-weight: 600; }
+.metric-foot { color: #8a94a6; }
+.ant-btn-default { border-color: #dfe4ee; color: #3c4759; box-shadow: 0 1px 2px rgba(20, 35, 60, .03); }
+.ant-table-thead > tr > th { background: #f8f9fd !important; color: #6b7688 !important; font-weight: 700 !important; }
+.ant-table-tbody > tr > td { border-bottom-color: #f0f2f7 !important; }
+.inbox-shell { border: 1px solid #e4e9f2; border-radius: 18px; box-shadow: 0 10px 34px rgba(29, 42, 70, .07); }
+.inbox-list-toolbar { background: #fff; border-bottom-color: #eef1f7; }
+.conversation-row.selected { background: linear-gradient(90deg, #f0efff, #f8f7ff) !important; }
+.chat-header { background: linear-gradient(180deg, #fff, #fbfbff); }
+.chat-messages { background: radial-gradient(700px 280px at 50% 0%, #f6f5ff 0%, transparent 68%), #fcfdff; }
+.message-bubble { box-shadow: 0 2px 8px rgba(29, 42, 70, .05); }
+.outgoing .message-bubble { background: linear-gradient(135deg, #efedff, #f4f2ff); border-color: #e2dfff; color: #2c2846; }
+.composer { background: #fff; box-shadow: 0 -4px 16px rgba(29, 42, 70, .035); }
+.conversation-info { background: linear-gradient(180deg, #fff, #fbfcff); border-left-color: #eef1f7; }
+.info-heading { letter-spacing: .4px; }
+.ant-modal-content { box-shadow: 0 24px 70px rgba(29, 42, 70, .18) !important; }
+.ant-btn:focus-visible, .ant-input:focus-visible, .ant-select-focused .ant-select-selector {
+  outline: 2px solid rgba(99, 91, 219, .28);
+  outline-offset: 2px;
+}
+.login-page {
+  background: radial-gradient(900px 480px at 88% -8%, #ececff 0%, transparent 65%),
+              radial-gradient(700px 420px at 5% 105%, #e5f3ff 0%, transparent 65%), #f5f6fc;
+}
+.login-card { box-shadow: 0 24px 70px rgba(37, 48, 85, .12) !important; }
+.login-icon { background: linear-gradient(145deg, #efedff, #e2dfff); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-btn, .surface-card, .metric-card, .knowledge-card, .tenant-switch { transition: none !important; }
+  .page-wrap, .inbox-page { animation: none !important; }
+}
