@@ -349,9 +349,9 @@ cd web && npm ci && npm run dev
 
 一段约 1 分钟的真实界面巡览：从工作概览出发，按左侧菜单顺序走过客服工作台、客户与增长、团队协作、分析与配置，并演示营销页的 Tab 切换和团队页的邀请弹窗。
 
-<video src="https://github.com/hayobert/omnidesk-ai/raw/main/docs/omnidesk-tour.mp4" poster="https://github.com/hayobert/omnidesk-ai/raw/main/docs/screenshots/01-dashboard.png" controls playsinline width="100%"></video>
+[![OmniDesk AI 功能巡览预览](docs/omnidesk-tour-preview.webp)](docs/omnidesk-tour.mp4)
 
-如果播放器未显示，可 [直接下载 MP4](docs/omnidesk-tour.mp4)（1440×900，H.264，约 1.1 MB）。
+上面是 8.7 秒循环预览，**点击图片打开完整 59 秒视频**（1440×900，H.264，约 1.1 MB）。GitHub README 不支持播放仓库内的 MP4，只会显示下载链接；用 GitHub 编辑器上传视频后粘贴生成的附件 URL 才能显示原生播放器。
 
 **章节时间点**
 
