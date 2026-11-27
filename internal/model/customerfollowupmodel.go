@@ -25,7 +25,7 @@ type CustomerFollowupModel struct {
 
 func (CustomerFollowupModel) TableName() string { return "customer_followups" }
 
-// CustomerFollowupModelColumns 定义 CustomerFollowupModel 的列名，避免手写字符串。
+// CustomerFollowupModelCol 定义 CustomerFollowupModel 的列名，避免手写字符串。
 var CustomerFollowupModelCol = struct {
 	ID             string
 	TenantID       string

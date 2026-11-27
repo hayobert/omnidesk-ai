@@ -11,10 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
-
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
 	commonhttp "github.com/hayobert/omnidesk-ai/internal/common/http"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
@@ -30,7 +27,7 @@ func NewAnalyticsHandler() *AnalyticsHandler { return &AnalyticsHandler{} }
 func (h *AnalyticsHandler) dates(c *gin.Context) (contract.AnalyticsDateRange, bool) {
 	r, err := parseRange(c)
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidDateRange, err.Error(), http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidDateRange, "invalid date range parameter", http.StatusBadRequest))
 		return contract.AnalyticsDateRange{}, false
 	}
 	return r, true
@@ -140,14 +137,13 @@ func (h *AnalyticsHandler) ListSavedReports(c *gin.Context) {
 func (h *AnalyticsHandler) CreateSavedReport(c *gin.Context) {
 	l := logic.NewAnalyticsLogic(c.Request.Context())
 
-	uid, err := uuid.Parse(c.GetString(tenant.ContextUserIDKey))
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidIdentity, "user identity is invalid", http.StatusUnauthorized))
+	uid, ok := commonhttp.CurrentUserID(c)
+	if !ok {
 		return
 	}
 	var req contract.SavedReportRequest
-	if err = c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "name and report_type are required", http.StatusBadRequest))
+	if err := c.ShouldBindJSON(&req); err != nil {
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "name and report_type are required", http.StatusBadRequest))
 		return
 	}
 	item, err := l.CreateSavedReport(uid, req.Name, req.ReportType, req.Config)
@@ -191,7 +187,7 @@ func (h *AnalyticsHandler) Export(c *gin.Context) {
 		if errors.Is(err, errFinalizeCSV) {
 			message = "could not finalize analytics export"
 		}
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeExportFailed, message, http.StatusInternalServerError))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeExportFailed, message, http.StatusInternalServerError))
 		return
 	}
 	c.Header("Content-Type", "text/csv; charset=utf-8")

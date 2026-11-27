@@ -18,19 +18,35 @@ export class ApiError extends Error {
 
 let refreshInFlight: Promise<boolean> | null = null
 
+/** Clears the stored session and notifies the app once that re-login is required. */
+function handleUnauthorized(): void {
+  useAuthStore.getState().clearSession()
+  window.dispatchEvent(new CustomEvent('omnidesk:unauthorized'))
+}
+
+/**
+ * Exchanges the stored refresh token for a new access token; concurrent callers share one request.
+ * Any failure (missing token, rejected refresh, network error) clears the session and dispatches
+ * `omnidesk:unauthorized` via `handleUnauthorized`, so callers must not dispatch it again.
+ *
+ * @returns true when the session was refreshed, false when the user must log in again.
+ */
 export async function refreshAccessToken(): Promise<boolean> {
   const refreshToken = useAuthStore.getState().refreshToken
-  if (!refreshToken) return false
+  if (!refreshToken) {
+    handleUnauthorized()
+    return false
+  }
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const session = await request<import('../types/api').AuthResult>('/auth/refresh', {
+        const session = await request<AuthResult>('/auth/refresh', {
           method: 'POST', body: JSON.stringify({ refresh_token: refreshToken }),
         }, false)
         useAuthStore.getState().setSession(session)
         return true
       } catch {
-        useAuthStore.getState().clearSession()
+        handleUnauthorized()
         return false
       } finally { refreshInFlight = null }
     })()
@@ -38,6 +54,21 @@ export async function refreshAccessToken(): Promise<boolean> {
   return refreshInFlight
 }
 
+/**
+ * Sends an API request and unwraps the JSON envelope's `data` field.
+ *
+ * @param path Path appended to `API_BASE`.
+ * @param init Standard `fetch` options; headers (including Content-Type for JSON bodies) are merged.
+ * @param authenticated Whether to attach the access token and, on a 401, refresh once and retry.
+ *   Pass false for public endpoints such as login, register and invitation preview.
+ * @param retried Internal flag marking the one allowed 401 retry; callers outside this module
+ *   must leave it false. A 401 while `retried` is true goes straight to `handleUnauthorized`.
+ * @param responseType Use 'blob' for binary downloads: the raw Blob is returned and the JSON
+ *   envelope is not parsed. 'json' (default) parses the envelope and throws on non-OK codes.
+ * @throws {ApiError} When the response is not OK or the envelope code is not `OK`.
+ *   A failed refresh clears the session and dispatches `omnidesk:unauthorized` (see
+ *   `refreshAccessToken`), so this function never dispatches it a second time on that path.
+ */
 export async function request<T>(path: string, init: RequestInit = {}, authenticated = true, retried = false, responseType: 'json' | 'blob' = 'json'): Promise<T> {
   const token = useAuthStore.getState().accessToken
   const headers = new Headers(init.headers)
@@ -51,16 +82,25 @@ export async function request<T>(path: string, init: RequestInit = {}, authentic
   if (response.status === 401 && authenticated && !retried) {
     const refreshed = await refreshAccessToken()
     if (refreshed) return request<T>(path, init, authenticated, true, responseType)
-    window.dispatchEvent(new CustomEvent('omnidesk:unauthorized'))
+    // refreshAccessToken already cleared the session and dispatched the single event.
+    throw new ApiError(payload?.message || `Request failed (${response.status})`, response.status, payload?.code, payload?.traceId)
   }
   if (!response.ok || (payload && payload.code !== 'OK')) {
-    if (response.status === 401 && authenticated) {
-      useAuthStore.getState().clearSession()
-      window.dispatchEvent(new CustomEvent('omnidesk:unauthorized'))
-    }
+    if (response.status === 401 && authenticated) handleUnauthorized()
     throw new ApiError(payload?.message || `Request failed (${response.status})`, response.status, payload?.code, payload?.traceId)
   }
   return (payload?.data ?? null) as T
+}
+
+/**
+ * Minimal fetch for endpoints outside the JSON API (for example `/readyz`).
+ * Returns the raw Response: no auth header is attached and no envelope is parsed,
+ * so a non-OK response is reported by `response.ok` rather than thrown as ApiError.
+ */
+export function getRaw(path: string): Promise<Response> {
+  const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+  const origin = /^https?:\/\//i.test(base) ? new URL(base).origin : window.location.origin
+  return fetch(`${origin}${path}`)
 }
 
 export async function uploadFile<T>(path: string, file: File): Promise<T> {
@@ -86,6 +126,7 @@ export async function downloadFile(path: string, filename: string): Promise<void
 }
 
 export const api = {
+  getRaw,
   get: <T,>(path: string) => request<T>(path),
   post: <T,>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
   put: <T,>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body: body === undefined ? undefined : JSON.stringify(body) }),

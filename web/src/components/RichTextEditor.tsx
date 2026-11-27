@@ -47,7 +47,7 @@ function cleanHTML(html: string): string {
     .replace(/ draggable="true"/g, '')
 }
 
-export function htmlToText(html: string): string {
+function htmlToText(html: string): string {
   const withBreaks = html
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|h[1-6]|blockquote|tr)>/gi, '\n')

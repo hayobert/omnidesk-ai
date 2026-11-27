@@ -23,7 +23,7 @@ type QuickReplyModel struct {
 
 func (QuickReplyModel) TableName() string { return "quick_replies" }
 
-// QuickReplyModelColumns 定义 QuickReplyModel 的列名，避免手写字符串。
+// QuickReplyModelCol 定义 QuickReplyModel 的列名，避免手写字符串。
 var QuickReplyModelCol = struct {
 	ID         string
 	TenantID   string

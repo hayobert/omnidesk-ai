@@ -56,7 +56,7 @@ const { message } = App.useApp()
       setOverview(o);setTenants(t.items||[]);setTotal(t.pagination?.total||0);setPlans(p||[]);setAudit(a||[]);setAuthorized(true)
     }catch(e){setAuthorized(false);message.error(e instanceof ApiError?e.message:'平台管理验证失败')}
     finally{setBusy(false)}
-  },[key,page,query,status])
+  },[key,page,query,status,message])
 
   const save=async(values:{status:string;plan_code:string})=>{
     if(!editing)return
@@ -68,7 +68,7 @@ const { message } = App.useApp()
   const showUsage=useCallback(async(row:Tenant)=>{
     try{setUsage(await call<Usage>(key,`/platform/tenants/${row.id}/usage`))}
     catch(e){message.error(e instanceof ApiError?e.message:'用量读取失败')}
-  },[key])
+  },[key,message])
   const columns=useMemo(()=>[
     {title:'工作空间',dataIndex:'name',render:(v:string,row:Tenant)=><Space direction="vertical" size={0}><Text strong>{v}</Text><Text type="secondary" style={{fontSize:12}}>{row.slug}</Text></Space>},
     {title:'状态',dataIndex:'status',render:(v:string)=><Tag color={v==='active'?'success':v==='suspended'?'error':'warning'}>{({active:'正常',suspended:'已暂停',pending:'待启用'} as Record<string,string>)[v]||v}</Tag>},

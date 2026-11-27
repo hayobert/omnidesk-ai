@@ -60,7 +60,7 @@ func (h *KnowledgeHandler) Create(c *gin.Context) {
 
 	var in contract.KbRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Create(in.Name, in.Description)
@@ -81,7 +81,7 @@ func (h *KnowledgeHandler) Update(c *gin.Context) {
 	}
 	var in contract.KbRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Update(id, in.Name, in.Description)
@@ -102,7 +102,7 @@ func (h *KnowledgeHandler) SetStatus(c *gin.Context) {
 	}
 	var in contract.StatusRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "status is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "status is required", http.StatusBadRequest))
 		return
 	}
 	result, err := l.SetStatus(id, in.Status)
@@ -161,7 +161,7 @@ func (h *KnowledgeHandler) IngestText(c *gin.Context) {
 	}
 	var in contract.TextDocumentRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	result, err := l.IngestText(kbID, in.Filename, in.Content)
@@ -177,7 +177,7 @@ func (h *KnowledgeHandler) uploadHeader(c *gin.Context) (multipartFileHeader, bo
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxUploadBodyBytes)
 	_, header, err := c.Request.FormFile("file")
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeFileRequired, "multipart field 'file' is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeFileRequired, "multipart field 'file' is required", http.StatusBadRequest))
 		return nil, false
 	}
 	return header, true
@@ -189,7 +189,7 @@ func (h *KnowledgeHandler) UploadDocument(c *gin.Context) {
 	l := logic.NewKnowledgeLogic(c.Request.Context())
 
 	if !l.StorageConfigured() {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
 		return
 	}
 	kbID, ok := kbPathID(c)
@@ -217,7 +217,7 @@ func (h *KnowledgeHandler) UploadDocumentVersion(c *gin.Context) {
 	l := logic.NewKnowledgeLogic(c.Request.Context())
 
 	if !l.StorageConfigured() {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
 		return
 	}
 	kbID, ok := kbPathID(c)
@@ -259,7 +259,7 @@ func (h *KnowledgeHandler) DownloadDocument(c *gin.Context) {
 	l := logic.NewKnowledgeLogic(c.Request.Context())
 
 	if !l.StorageConfigured() {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
 		return
 	}
 	kbID, ok := kbPathID(c)
@@ -283,7 +283,7 @@ func (h *KnowledgeHandler) DownloadDocumentVersion(c *gin.Context) {
 	l := logic.NewKnowledgeLogic(c.Request.Context())
 
 	if !l.StorageConfigured() {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeStorageNotConfigured, "knowledge document storage is not configured", http.StatusServiceUnavailable))
 		return
 	}
 	kbID, ok := kbPathID(c)
@@ -316,7 +316,7 @@ func (h *KnowledgeHandler) Search(c *gin.Context) {
 	}
 	var in contract.SearchRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	page, err := l.Search(infra.From(c.Request.Context()).DB, tid, kbID, in.Query, in.TopK)

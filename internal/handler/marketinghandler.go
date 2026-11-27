@@ -53,7 +53,7 @@ func (h *MarketingHandler) Create(c *gin.Context) {
 	}
 	var in contract.CampaignInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "name and subject are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "name and subject are required", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Create(uid, contract.MarketingCampaignInput{
@@ -209,7 +209,7 @@ func (h *MarketingHandler) CreateTemplate(c *gin.Context) {
 	}
 	var in contract.TemplateInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "template name is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "template name is required", http.StatusBadRequest))
 		return
 	}
 	row, err := l.CreateTemplate(uid, contract.MarketingTemplateInput{
@@ -231,7 +231,7 @@ func (h *MarketingHandler) UpdateTemplate(c *gin.Context) {
 	}
 	var in contract.TemplateInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid template payload", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid template payload", http.StatusBadRequest))
 		return
 	}
 	if err := l.UpdateTemplate(id, contract.MarketingTemplateInput{
@@ -277,7 +277,7 @@ func (h *MarketingHandler) SetConsent(c *gin.Context) {
 
 	var in contract.ConsentInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "customer, channel and status are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "customer, channel and status are required", http.StatusBadRequest))
 		return
 	}
 	if err := l.SetConsent(contract.MarketingConsentInput{
@@ -298,7 +298,7 @@ func (h *MarketingHandler) Schedule(c *gin.Context) {
 	}
 	var in contract.ScheduleInput
 	if err := c.ShouldBindJSON(&in); err != nil || !in.ScheduledAt.After(time.Now()) {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidSchedule, "scheduled_at must be a future timestamp", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidSchedule, "scheduled_at must be a future timestamp", http.StatusBadRequest))
 		return
 	}
 	result, err := l.Schedule(id, in.ScheduledAt)
@@ -353,7 +353,7 @@ func (h *MarketingHandler) SaveProvider(c *gin.Context) {
 
 	var in contract.ProviderInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "provider fields are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "provider fields are required", http.StatusBadRequest))
 		return
 	}
 	result, err := l.SaveProvider(contract.MarketingProviderInput{
@@ -418,7 +418,7 @@ func (h *MarketingHandler) UpdateProvider(c *gin.Context) {
 	}
 	var in contract.ProviderUpdateInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "provider fields are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "provider fields are required", http.StatusBadRequest))
 		return
 	}
 	result, err := l.UpdateProvider(id, contract.MarketingProviderInput{
@@ -445,7 +445,7 @@ func (h *MarketingHandler) SetProviderDefault(c *gin.Context) {
 		Default bool `json:"default"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "default is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "default is required", http.StatusBadRequest))
 		return
 	}
 	if err := l.SetProviderDefault(id, in.Default); err != nil {

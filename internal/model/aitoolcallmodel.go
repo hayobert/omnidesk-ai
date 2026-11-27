@@ -22,7 +22,7 @@ type AIToolCallModel struct {
 
 func (AIToolCallModel) TableName() string { return "ai_tool_calls" }
 
-// AIToolCallModelColumns 定义 AIToolCallModel 的列名，避免手写字符串。
+// AIToolCallModelCol 定义 AIToolCallModel 的列名，避免手写字符串。
 var AIToolCallModelCol = struct {
 	ID            string
 	TenantID      string

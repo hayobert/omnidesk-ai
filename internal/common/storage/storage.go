@@ -34,7 +34,7 @@ func New(endpoint, accessKey, secretKey, bucket string, useSSL bool, region stri
 	return &Storage{client: client, bucket: bucket}, nil
 }
 
-// NewStorageFromEnv 按历史约定的 S3_* 环境变量约定创建存储，未配置时返回未配置的 Storage。
+// NewFromEnv 按历史约定的 S3_* 环境变量约定创建存储，未配置时返回未配置的 Storage。
 func NewFromEnv() (*Storage, error) {
 	getenv := func(k string) string { return strings.TrimSpace(os.Getenv(k)) }
 	return New(

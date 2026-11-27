@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Alert, Button, Card, Form, Input, Space, Spin, Tag, Typography, App } from 'antd'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useAuthStore } from '../store/auth'
@@ -23,31 +24,19 @@ const { message } = App.useApp()
   const user = useAuthStore((s) => s.user)
   const setSession = useAuthStore((s) => s.setSession)
 
-  const [preview, setPreview] = useState<InvitationPreview | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(Boolean(token))
-  const [previewError, setPreviewError] = useState('')
+  const previewQuery = useQuery({
+    queryKey: ['invitation-preview', token],
+    enabled: Boolean(token),
+    retry: false,
+    queryFn: () => api.previewInvitation(token),
+  })
+  const previewLoading = Boolean(token) && previewQuery.isLoading
+  const previewError = previewQuery.isError
+    ? previewQuery.error instanceof Error ? previewQuery.error.message : '邀请信息加载失败，请检查链接是否有效'
+    : ''
+  const preview: InvitationPreview | null = previewQuery.data ?? null
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    setPreview(null)
-    setSubmitError('')
-    if (!token) {
-      setPreviewError('邀请链接缺少令牌，请联系管理员重新发送邀请')
-      setPreviewLoading(false)
-      return () => { active = false }
-    }
-    setPreviewError('')
-    setPreviewLoading(true)
-    api.previewInvitation(token)
-      .then((data) => { if (active) setPreview(data) })
-      .catch((e: unknown) => {
-        if (active) setPreviewError(e instanceof Error ? e.message : '邀请信息加载失败，请检查链接是否有效')
-      })
-      .finally(() => { if (active) setPreviewLoading(false) })
-    return () => { active = false }
-  }, [token])
 
   async function bind() {
     if (!token) {

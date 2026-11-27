@@ -332,7 +332,7 @@ func (r *ChannelRepo) PersistInboundMessage(ctx context.Context, tx *gorm.DB, in
 		err := tx.WithContext(ctx).Where("tenant_id = ? AND conversation_id = ? AND client_message_id = ?",
 			in.TenantID, in.ConversationID, *in.ClientMessageID).First(&existing).Error
 		if err == nil {
-			return contract.ChannelMessageResult{Message: existing, Duplicate: true}, nil
+			return contract.ChannelMessageResult{Message: model.ToAPIMessage(existing), Duplicate: true}, nil
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return contract.ChannelMessageResult{}, err
@@ -403,5 +403,5 @@ func (r *ChannelRepo) PersistInboundMessage(ctx context.Context, tx *gorm.DB, in
 			"channel_type": in.ChannelType}); err != nil {
 		return contract.ChannelMessageResult{}, err
 	}
-	return contract.ChannelMessageResult{Message: message}, nil
+	return contract.ChannelMessageResult{Message: model.ToAPIMessage(message)}, nil
 }

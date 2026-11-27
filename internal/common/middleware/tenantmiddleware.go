@@ -45,19 +45,31 @@ func Tenant(db *gorm.DB) gin.HandlerFunc {
 
 		// 保留 gin context 中的 tx，供仍直接读取的中间件/入口使用。
 		c.Set(tenant.ContextDBKey, tx)
+
+		// Hold the response until the transaction resolves, so a commit failure
+		// can be reported to the client instead of being silently logged.
+		buffered := newBufferedResponseWriter(c.Writer)
+		c.Writer = buffered
 		c.Next()
 
 		// Do not commit writes when the handler returned an HTTP error.
-		if c.Writer.Status() >= nethttp.StatusBadRequest || c.IsAborted() {
+		if buffered.Status() >= nethttp.StatusBadRequest || c.IsAborted() {
+			buffered.release()
 			_ = tx.Rollback().Error
 			return
 		}
 		if err := tx.Commit().Error; err != nil {
-			// Handlers should keep transactions short. This error is recorded for
-			// observability; a future response-writer layer can map commit failures
-			// to a standardized 500 before headers are flushed.
 			_ = c.Error(err)
+			// A streamed response is already on the wire and cannot be replaced.
+			if buffered.stream {
+				return
+			}
+			buffered.reset()
+			commonhttp.Error(c, nethttp.StatusInternalServerError, "DATABASE_ERROR", "could not commit transaction")
+			buffered.release()
+			return
 		}
+		buffered.release()
 	}
 }
 

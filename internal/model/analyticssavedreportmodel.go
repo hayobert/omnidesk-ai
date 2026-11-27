@@ -21,7 +21,7 @@ type AnalyticsSavedReportModel struct {
 
 func (AnalyticsSavedReportModel) TableName() string { return "analytics_saved_reports" }
 
-// AnalyticsSavedReportModelColumns 定义 AnalyticsSavedReportModel 的列名，避免手写字符串。
+// AnalyticsSavedReportModelCol 定义 AnalyticsSavedReportModel 的列名，避免手写字符串。
 var AnalyticsSavedReportModelCol = struct {
 	ID         string
 	TenantID   string

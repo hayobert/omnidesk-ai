@@ -22,7 +22,7 @@ type KnowledgeBaseModel struct {
 
 func (KnowledgeBaseModel) TableName() string { return "knowledge_bases" }
 
-// KnowledgeBaseModelColumns 定义 KnowledgeBaseModel 的列名，避免手写字符串。
+// KnowledgeBaseModelCol 定义 KnowledgeBaseModel 的列名，避免手写字符串。
 var KnowledgeBaseModelCol = struct {
 	ID                 string
 	TenantID           string

@@ -19,14 +19,9 @@ func (h *CustomerHandler) ListNotes(c *gin.Context) {
 	if !ok {
 		return
 	}
-	page, err := commonhttp.QueryInt(c, "page", 1, 1, 100000)
-	if err != nil {
-		apperrors.AbortWithError(c, badRequest(apperrors.CodeInvalidPage, err.Error()))
-		return
-	}
-	pageSize, err := commonhttp.QueryInt(c, "page_size", 20, 1, 100)
-	if err != nil {
-		apperrors.AbortWithError(c, badRequest(apperrors.CodeInvalidPageSize, err.Error()))
+	page, pageSize, appErr := commonhttp.ParsePageLimit(c, 100000)
+	if appErr != nil {
+		apperrors.AbortWithError(c, appErr)
 		return
 	}
 	var authorID *uuid.UUID
@@ -53,7 +48,7 @@ func (h *CustomerHandler) ListNotes(c *gin.Context) {
 func (h *CustomerHandler) CreateNote(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -77,7 +72,7 @@ func (h *CustomerHandler) CreateNote(c *gin.Context) {
 func (h *CustomerHandler) UpdateNote(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -105,7 +100,7 @@ func (h *CustomerHandler) UpdateNote(c *gin.Context) {
 func (h *CustomerHandler) DeleteNote(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}

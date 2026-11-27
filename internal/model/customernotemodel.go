@@ -20,7 +20,7 @@ type CustomerNoteModel struct {
 
 func (CustomerNoteModel) TableName() string { return "customer_notes" }
 
-// CustomerNoteModelColumns 定义 CustomerNoteModel 的列名，避免手写字符串。
+// CustomerNoteModelCol 定义 CustomerNoteModel 的列名，避免手写字符串。
 var CustomerNoteModelCol = struct {
 	ID         string
 	TenantID   string

@@ -16,7 +16,7 @@ type SupportTeamMemberModel struct {
 
 func (SupportTeamMemberModel) TableName() string { return "support_team_members" }
 
-// SupportTeamMemberModelColumns 定义 SupportTeamMemberModel 的列名，避免手写字符串。
+// SupportTeamMemberModelCol 定义 SupportTeamMemberModel 的列名，避免手写字符串。
 var SupportTeamMemberModelCol = struct {
 	TenantID  string
 	TeamID    string

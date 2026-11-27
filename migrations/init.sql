@@ -1,10 +1,14 @@
 -- OmniDesk schema initialization.
--- 单一初始化脚本：最终 schema 全部以 CREATE 定义，约束回写进 CREATE TABLE，
--- 不使用增量迁移/变更语句。由 scripts/init-db.sh 在空库上执行一次。
+-- 单一初始化脚本：最终 schema 基本以 CREATE 定义，约束尽量回写进 CREATE TABLE，
+-- 由 scripts/init-db.sh 在空库上执行一次。
 -- psql 变量 app_db_user / app_db_password 用于创建最小权限运行角色。
 --
--- 唯一的 ALTER 语句是 ENABLE / FORCE ROW LEVEL SECURITY：PostgreSQL 没有对应的
--- CREATE 形式，且必须由表所有者显式开启，否则策略不生效；这些属于初始化而非增量变更。
+-- ALTER 语句仅出现在以下初始化场景，均不是增量变更：
+--   - ENABLE / FORCE ROW LEVEL SECURITY：PostgreSQL 没有对应的 CREATE 形式，
+--     且必须由表所有者显式开启，否则策略不生效；
+--   - 动态 ALTER ROLE：按 psql 变量初始化运行角色的登录密码等属性（每次执行都会覆盖密码）；
+--   - 两处 ALTER TABLE ADD CONSTRAINT：marketing_campaigns / marketing_templates 建表早于
+--     marketing_providers，渠道外键只能在 provider 表创建后补建。
 
 \set ON_ERROR_STOP on
 

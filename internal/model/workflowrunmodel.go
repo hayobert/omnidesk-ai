@@ -31,7 +31,7 @@ type WorkflowRunModel struct {
 
 func (WorkflowRunModel) TableName() string { return "workflow_runs" }
 
-// WorkflowRunModelColumns 定义 WorkflowRunModel 的列名，避免手写字符串。
+// WorkflowRunModelCol 定义 WorkflowRunModel 的列名，避免手写字符串。
 var WorkflowRunModelCol = struct {
 	ID                 string
 	TenantID           string

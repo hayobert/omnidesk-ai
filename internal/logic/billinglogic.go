@@ -49,13 +49,14 @@ func (l *BillingLogic) Subscription() (contract.BillingSubscription, error) {
 		if planErr != nil || plan == nil {
 			return contract.BillingSubscription{}, apperrors.Wrap(apperrors.CodeBillingPlanMissing, "", http.StatusInternalServerError, planErr)
 		}
-		return contract.BillingSubscription{Plan: *plan, Status: "free"}, nil
+		return contract.BillingSubscription{Plan: model.ToAPIBillingPlan(*plan), Status: "free"}, nil
 	}
 	plan, err := l.repo.PlanByID(l.ctx, tx, sub.PlanID)
 	if err != nil || plan == nil {
 		return contract.BillingSubscription{}, apperrors.Wrap(apperrors.CodeDatabase, "could not load subscription plan", http.StatusInternalServerError, err)
 	}
-	return contract.BillingSubscription{BillingSubscription: sub, Plan: *plan, Status: sub.Status}, nil
+	apiSub := model.ToAPIBillingSubscription(*sub)
+	return contract.BillingSubscription{BillingSubscription: &apiSub, Plan: model.ToAPIBillingPlan(*plan), Status: sub.Status}, nil
 }
 
 func (l *BillingLogic) Usage() (contract.BillingUsage, error) {

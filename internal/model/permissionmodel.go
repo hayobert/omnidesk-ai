@@ -13,7 +13,7 @@ type PermissionModel struct {
 
 func (PermissionModel) TableName() string { return "permissions" }
 
-// PermissionModelColumns 定义 PermissionModel 的列名，避免手写字符串。
+// PermissionModelCol 定义 PermissionModel 的列名，避免手写字符串。
 var PermissionModelCol = struct {
 	ID          string
 	Code        string

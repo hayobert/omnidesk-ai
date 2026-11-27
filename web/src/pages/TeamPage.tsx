@@ -143,12 +143,13 @@ function roleLabels(ids: string[] | undefined, roles: Role[]): string[] {
   })
 }
 
-function InviteResultPanel({ inviteLink, email, expiresAt, inviteToken, roleNames }: {
+function InviteResultPanel({ inviteLink, email, expiresAt, inviteToken, roleNames, singleUse }: {
   inviteLink: string
   email?: string
   expiresAt: string
   inviteToken: string
   roleNames: string[]
+  singleUse?: boolean
 }) {
   const { message } = App.useApp()
   return <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
@@ -173,7 +174,7 @@ function InviteResultPanel({ inviteLink, email, expiresAt, inviteToken, roleName
         <Text type="secondary" style={{ fontSize: 12 }}>邀请令牌</Text>
         <div><Text copyable code style={{ wordBreak: 'break-all' }}>{inviteToken}</Text></div>
       </div>
-      <Text type="secondary">成员扫码或打开链接后，填写姓名和密码即可完成绑定；链接有效期 72 小时且只能使用一次。</Text>
+      <Text type="secondary">成员扫码或打开链接后，填写姓名和密码即可完成绑定；{singleUse ? '链接有效期 72 小时且只能使用一次。' : '链接有效期 72 小时，有效期内可重复使用。'}</Text>
     </div>
   </div>
 }
@@ -263,13 +264,13 @@ const { message } = App.useApp()
                 <Select mode="multiple" options={roleOptions} placeholder="至少选择一个角色" />
               </Form.Item>
             </Form>
-            <Text type="secondary">生成链接后可分享给任意成员，对方扫码或打开链接即可加入当前工作空间并自动获得所选角色；链接有效期 72 小时且只能使用一次。</Text>
+            <Text type="secondary">生成链接后可分享给需要加入的同事；对方扫码或打开链接即可加入当前工作空间并自动获得所选角色。链接有效期 72 小时，有效期内可重复使用。</Text>
           </>,
         },
         {
           key: 'email',
           label: '指定邮箱邀请',
-          children: inviteResult ? <InviteResultPanel inviteLink={buildInviteLink(inviteResult.invite_url, inviteResult.invite_token)} email={inviteResult.email} expiresAt={inviteResult.expires_at} inviteToken={inviteResult.invite_token} roleNames={[]} /> : <Form form={inviteForm} layout="vertical" onFinish={(v) => invite.mutate(v)}><Form.Item name="email" label="邮箱" rules={[{ required: true, type: 'email' }]}><Input placeholder="teammate@example.com" /></Form.Item><Form.Item name="display_name" label="姓名" rules={[{ required: true, whitespace: true, max: 128 }]}><Input /></Form.Item><Form.Item name="role_ids" label="初始角色" rules={[{ required: true, type: 'array', min: 1 }]}><Select mode="multiple" options={roleOptions} placeholder="至少选择一个角色" /></Form.Item></Form>,
+          children: inviteResult ? <InviteResultPanel inviteLink={buildInviteLink(inviteResult.invite_url, inviteResult.invite_token)} email={inviteResult.email} expiresAt={inviteResult.expires_at} inviteToken={inviteResult.invite_token} roleNames={[]} singleUse /> : <Form form={inviteForm} layout="vertical" onFinish={(v) => invite.mutate(v)}><Form.Item name="email" label="邮箱" rules={[{ required: true, type: 'email' }]}><Input placeholder="teammate@example.com" /></Form.Item><Form.Item name="display_name" label="姓名" rules={[{ required: true, whitespace: true, max: 128 }]}><Input /></Form.Item><Form.Item name="role_ids" label="初始角色" rules={[{ required: true, type: 'array', min: 1 }]}><Select mode="multiple" options={roleOptions} placeholder="至少选择一个角色" /></Form.Item></Form>,
         },
       ]} />
     </Modal>

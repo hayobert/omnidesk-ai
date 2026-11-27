@@ -19,7 +19,7 @@ type ConversationAssignmentModel struct {
 
 func (ConversationAssignmentModel) TableName() string { return "conversation_assignments" }
 
-// ConversationAssignmentModelColumns 定义 ConversationAssignmentModel 的列名，避免手写字符串。
+// ConversationAssignmentModelCol 定义 ConversationAssignmentModel 的列名，避免手写字符串。
 var ConversationAssignmentModelCol = struct {
 	ID             string
 	TenantID       string

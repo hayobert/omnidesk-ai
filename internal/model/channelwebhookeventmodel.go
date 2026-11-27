@@ -22,7 +22,7 @@ type ChannelWebhookEventModel struct {
 
 func (ChannelWebhookEventModel) TableName() string { return "channel_webhook_events" }
 
-// ChannelWebhookEventModelColumns 定义 ChannelWebhookEventModel 的列名，避免手写字符串。
+// ChannelWebhookEventModelCol 定义 ChannelWebhookEventModel 的列名，避免手写字符串。
 var ChannelWebhookEventModelCol = struct {
 	ID              string
 	TenantID        string

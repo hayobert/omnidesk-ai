@@ -27,7 +27,7 @@ type ConversationModel struct {
 
 func (ConversationModel) TableName() string { return "conversations" }
 
-// ConversationModelColumns 定义 ConversationModel 的列名，避免手写字符串。
+// ConversationModelCol 定义 ConversationModel 的列名，避免手写字符串。
 var ConversationModelCol = struct {
 	ID             string
 	TenantID       string

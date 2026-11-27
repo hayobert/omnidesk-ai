@@ -117,6 +117,9 @@ const { message } = App.useApp()
   })
   useEffect(() => {
     const group = MENU_GROUP_BY_PATH[selectedKey]
+    // Keep the previously opened menu groups when navigating; the state update is
+    // intentionally scoped to the route change and preserves existing menu behavior.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (group) setOpenKeys((prev) => (prev.includes(group) ? prev : [...prev, group]))
   }, [selectedKey])
   const workspaceItems: MenuProps['items'] = [

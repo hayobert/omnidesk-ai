@@ -25,7 +25,7 @@ type AIModelConfigModel struct {
 
 func (AIModelConfigModel) TableName() string { return "ai_model_configs" }
 
-// AIModelConfigModelColumns 定义 AIModelConfigModel 的列名，避免手写字符串。
+// AIModelConfigModelCol 定义 AIModelConfigModel 的列名，避免手写字符串。
 var AIModelConfigModelCol = struct {
 	ID                   string
 	TenantID             string

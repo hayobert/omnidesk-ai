@@ -6,10 +6,8 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
 	commonhttp "github.com/hayobert/omnidesk-ai/internal/common/http"
-	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
 )
@@ -37,7 +35,7 @@ func (h *AIHandler) Create(c *gin.Context) {
 	limitAIRequest(c)
 	var req contract.ModelConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "provider and model_name are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "provider and model_name are required", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Create(contract.AIModelConfig{
@@ -61,7 +59,7 @@ func (h *AIHandler) Update(c *gin.Context) {
 	limitAIRequest(c)
 	var req contract.UpdateModelConfigRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid model configuration update", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid model configuration update", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Update(id, contract.AIModelConfigUpdate{
@@ -124,7 +122,7 @@ func (h *AIHandler) CreatePrompt(c *gin.Context) {
 	limitAIRequest(c)
 	var req contract.PromptRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "name and content are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "name and content are required", http.StatusBadRequest))
 		return
 	}
 	item, err := l.CreatePrompt(contract.AIPromptInput{
@@ -148,7 +146,7 @@ func (h *AIHandler) UpdatePrompt(c *gin.Context) {
 	}
 	var req contract.PromptRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "name and content are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "name and content are required", http.StatusBadRequest))
 		return
 	}
 	result, err := l.UpdatePrompt(id, contract.AIPromptInput{
@@ -213,9 +211,8 @@ func (h *AIHandler) ListConversationRuns(c *gin.Context) {
 func (h *AIHandler) SetHandlingMode(c *gin.Context) {
 	l := logic.NewAILogic(c.Request.Context())
 
-	actorID, err := uuid.Parse(c.GetString(tenant.ContextUserIDKey))
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidIdentity, "user identity is invalid", http.StatusUnauthorized))
+	actorID, ok := commonhttp.CurrentUserID(c)
+	if !ok {
 		return
 	}
 	id, ok := commonhttp.PathUUID(c, "conversationID", apperrors.CodeInvalidConversationId, "conversationID must be a valid UUID")
@@ -224,7 +221,7 @@ func (h *AIHandler) SetHandlingMode(c *gin.Context) {
 	}
 	var req contract.HandlingModeRequest
 	if err := c.ShouldBindJSON(&req); err != nil || (req.Mode != "ai" && req.Mode != "human") {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidHandlingMode, "mode must be ai or human", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidHandlingMode, "mode must be ai or human", http.StatusBadRequest))
 		return
 	}
 	item, err := l.SetHandlingMode(actorID, id, req.Mode)

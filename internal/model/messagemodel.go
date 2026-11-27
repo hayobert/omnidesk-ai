@@ -25,7 +25,7 @@ type MessageModel struct {
 
 func (MessageModel) TableName() string { return "messages" }
 
-// MessageModelColumns 定义 MessageModel 的列名，避免手写字符串。
+// MessageModelCol 定义 MessageModel 的列名，避免手写字符串。
 var MessageModelCol = struct {
 	ID              string
 	TenantID        string

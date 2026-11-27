@@ -29,7 +29,7 @@ type ChannelDeliveryModel struct {
 
 func (ChannelDeliveryModel) TableName() string { return "channel_deliveries" }
 
-// ChannelDeliveryModelColumns 定义 ChannelDeliveryModel 的列名，避免手写字符串。
+// ChannelDeliveryModelCol 定义 ChannelDeliveryModel 的列名，避免手写字符串。
 var ChannelDeliveryModelCol = struct {
 	ID                string
 	TenantID          string

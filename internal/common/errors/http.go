@@ -19,9 +19,11 @@ func AbortWithError(c *gin.Context, err error) {
 	if !stderrors.As(err, &appErr) {
 		appErr = New(CodeInternal, MessageFor(CodeInternal), http.StatusInternalServerError)
 	}
-	message := appErr.Message
-	if message == "" {
-		message = MessageFor(appErr.Code)
+	// 默认只输出由 code 派生的安全文案；只有显式标记为 PublicMessage 的
+	// 字面量才能覆盖。Message/Cause/err.Error() 永远不会进入响应。
+	message := MessageFor(appErr.Code)
+	if appErr.PublicMessage != "" {
+		message = appErr.PublicMessage
 	}
 	status := appErr.Status
 	if status == 0 {

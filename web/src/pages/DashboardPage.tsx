@@ -12,9 +12,7 @@ export default function DashboardPage() {
   const tickets = useQuery({ queryKey: ['dashboard', 'tickets'], queryFn: () => api.get<unknown>('/tickets?page=1&page_size=8') })
   const models = useQuery({ queryKey: ['dashboard', 'ai-models'], queryFn: () => api.get<unknown>('/ai/models') })
   const readiness = useQuery({ queryKey: ['dashboard', 'readiness'], queryFn: async () => {
-    const base = import.meta.env.VITE_API_BASE_URL || '/api/v1'
-    const origin = /^https?:\/\//i.test(base) ? new URL(base).origin : window.location.origin
-    const response = await fetch(`${origin}/readyz`)
+    const response = await api.getRaw('/readyz')
     return response.ok
   }, refetchInterval: 30000 })
   const convItems = unwrapItems<Conversation>(conversations.data)

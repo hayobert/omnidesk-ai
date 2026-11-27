@@ -15,14 +15,9 @@ import (
 func (h *CustomerHandler) ListTags(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	page, err := commonhttp.QueryInt(c, "page", 1, 1, 100_000)
-	if err != nil {
-		apperrors.AbortWithError(c, badRequest(apperrors.CodeInvalidPage, err.Error()))
-		return
-	}
-	pageSize, err := commonhttp.QueryInt(c, "page_size", 20, 1, 100)
-	if err != nil {
-		apperrors.AbortWithError(c, badRequest(apperrors.CodeInvalidPageSize, err.Error()))
+	page, pageSize, appErr := commonhttp.ParsePageLimit(c, 100_000)
+	if appErr != nil {
+		apperrors.AbortWithError(c, appErr)
 		return
 	}
 	keyword := strings.TrimSpace(c.Query("keyword"))
@@ -41,7 +36,7 @@ func (h *CustomerHandler) ListTags(c *gin.Context) {
 func (h *CustomerHandler) CreateTag(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -78,7 +73,7 @@ func (h *CustomerHandler) GetTag(c *gin.Context) {
 func (h *CustomerHandler) UpdateTag(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -104,7 +99,7 @@ func (h *CustomerHandler) UpdateTag(c *gin.Context) {
 func (h *CustomerHandler) DeleteTag(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -141,7 +136,7 @@ func (h *CustomerHandler) ListCustomerTags(c *gin.Context) {
 func (h *CustomerHandler) AttachCustomerTags(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -169,7 +164,7 @@ func (h *CustomerHandler) AttachCustomerTags(c *gin.Context) {
 func (h *CustomerHandler) DetachCustomerTag(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}

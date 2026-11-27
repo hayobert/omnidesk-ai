@@ -22,7 +22,7 @@ type MemberInvitationModel struct {
 
 func (MemberInvitationModel) TableName() string { return "member_invitations" }
 
-// MemberInvitationModelColumns 定义 MemberInvitationModel 的列名，避免手写字符串。
+// MemberInvitationModelCol 定义 MemberInvitationModel 的列名，避免手写字符串。
 var MemberInvitationModelCol = struct {
 	ID         string
 	TenantID   string

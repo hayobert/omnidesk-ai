@@ -21,7 +21,7 @@ type MessageAttachmentModel struct {
 
 func (MessageAttachmentModel) TableName() string { return "message_attachments" }
 
-// MessageAttachmentModelColumns 定义 MessageAttachmentModel 的列名，避免手写字符串。
+// MessageAttachmentModelCol 定义 MessageAttachmentModel 的列名，避免手写字符串。
 var MessageAttachmentModelCol = struct {
 	ID             string
 	TenantID       string

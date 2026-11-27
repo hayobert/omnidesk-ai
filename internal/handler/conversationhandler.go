@@ -21,16 +21,12 @@ type ConversationHandler struct{}
 // NewConversationHandler 构造 conversation 模块的 ConversationHandler。
 func NewConversationHandler() *ConversationHandler { return &ConversationHandler{} }
 
-func abortInvalidIdentity(c *gin.Context) {
-	apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidIdentity, "user identity is invalid", http.StatusUnauthorized))
-}
-
 func abortInvalidTenant(c *gin.Context) {
-	apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidTenant, "tenant identity is invalid", http.StatusUnauthorized))
+	apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidTenant, "tenant identity is invalid", http.StatusUnauthorized))
 }
 
 func abortInvalidID(c *gin.Context, message string) {
-	apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidId, message, http.StatusBadRequest))
+	apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidId, message, http.StatusBadRequest))
 }
 
 func conversationRequestInfo(c *gin.Context) contract.ConversationRequestInfo {
@@ -40,13 +36,13 @@ func conversationRequestInfo(c *gin.Context) contract.ConversationRequestInfo {
 func (h *ConversationHandler) Create(c *gin.Context) {
 	l := logic.NewConversationLogic(c.Request.Context())
 
-	actorID, ok := conversationCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var req contract.CreateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "valid customer_id and channel_id are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "valid customer_id and channel_id are required", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Create(actorID, contract.ConversationCreateInput{
@@ -64,25 +60,20 @@ func (h *ConversationHandler) List(c *gin.Context) {
 	l := logic.NewConversationLogic(c.Request.Context())
 
 	tenantID := tenant.IDFrom(c.Request.Context())
-	actorID, ok := conversationCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
-	page, err := commonhttp.QueryInt(c, "page", 1, 1, 1000000)
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidPage, err.Error(), http.StatusBadRequest))
-		return
-	}
-	size, err := commonhttp.QueryIntAliases(c, []string{"page_size", "pageSize"}, 20, 1, 100)
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidPageSize, err.Error(), http.StatusBadRequest))
+	page, size, appErr := commonhttp.ParsePageLimit(c, 1000000)
+	if appErr != nil {
+		apperrors.AbortWithError(c, appErr)
 		return
 	}
 	f := contract.ConversationConversationFilter{TenantID: tenantID, ActorID: actorID, Page: page, Size: size}
 
 	if v := strings.TrimSpace(c.Query("status")); v != "" {
 		if !validateStatus(v) {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidStatus, "status is invalid", http.StatusBadRequest))
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidStatus, "status is invalid", http.StatusBadRequest))
 			return
 		}
 		f.Status = v
@@ -92,13 +83,13 @@ func (h *ConversationHandler) List(c *gin.Context) {
 		case "unassigned", "mine":
 			f.Assignment = assignment
 		default:
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidAssignmentFilter, "assignment must be mine or unassigned", http.StatusBadRequest))
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidAssignmentFilter, "assignment must be mine or unassigned", http.StatusBadRequest))
 			return
 		}
 	}
 	if v := strings.TrimSpace(c.Query("handling_mode")); v != "" {
 		if v != "ai" && v != "human" {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidHandlingMode, "handling_mode must be ai or human", http.StatusBadRequest))
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidHandlingMode, "handling_mode must be ai or human", http.StatusBadRequest))
 			return
 		}
 		f.HandlingMode = v
@@ -106,7 +97,7 @@ func (h *ConversationHandler) List(c *gin.Context) {
 	if v := strings.TrimSpace(c.Query("priority")); v != "" {
 		n, e := strconv.Atoi(v)
 		if e != nil || n < 0 || n > 5 {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidPriority, "priority must be between 0 and 5", http.StatusBadRequest))
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidPriority, "priority must be between 0 and 5", http.StatusBadRequest))
 			return
 		}
 		f.Priority = &n
@@ -123,7 +114,7 @@ func (h *ConversationHandler) List(c *gin.Context) {
 		if v := strings.TrimSpace(c.Query(item.key)); v != "" {
 			id, e := uuid.Parse(v)
 			if e != nil {
-				apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidFilter, item.key+" must be a UUID", http.StatusBadRequest))
+				apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidFilter, item.key+" must be a UUID", http.StatusBadRequest))
 				return
 			}
 			*item.target = &id
@@ -138,12 +129,12 @@ func (h *ConversationHandler) List(c *gin.Context) {
 	sortExpr := map[string]string{"created_at": "c.created_at", "updated_at": "c.updated_at", "last_message_at": "c.last_message_at", "priority": "c.priority"}
 	order, exists := sortExpr[sortBy]
 	if !exists {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidSort, "sortBy must be created_at, updated_at, last_message_at or priority", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidSort, "sortBy must be created_at, updated_at, last_message_at or priority", http.StatusBadRequest))
 		return
 	}
 	direction := strings.ToLower(c.DefaultQuery("order", "desc"))
 	if direction != "asc" && direction != "desc" {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidOrder, "order must be asc or desc", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidOrder, "order must be asc or desc", http.StatusBadRequest))
 		return
 	}
 	f.SortColumn, f.Direction = order, direction
@@ -174,7 +165,7 @@ func (h *ConversationHandler) Get(c *gin.Context) {
 func (h *ConversationHandler) UpdateStatus(c *gin.Context) {
 	l := logic.NewConversationLogic(c.Request.Context())
 
-	actorID, ok := conversationCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -186,7 +177,7 @@ func (h *ConversationHandler) UpdateStatus(c *gin.Context) {
 	if c.GetBool("conversation_close_shortcut") {
 		req.Status = "closed"
 	} else if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidStatus, "status must be open, pending, resolved or closed", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidStatus, "status must be open, pending, resolved or closed", http.StatusBadRequest))
 		return
 	}
 	conv, err := l.UpdateStatus(actorID, id, contract.ConversationStatusInput{Status: req.Status, CloseShortcut: c.GetBool("conversation_close_shortcut")}, conversationRequestInfo(c))
@@ -200,7 +191,7 @@ func (h *ConversationHandler) UpdateStatus(c *gin.Context) {
 func (h *ConversationHandler) UpdatePriority(c *gin.Context) {
 	l := logic.NewConversationLogic(c.Request.Context())
 
-	actorID, ok := conversationCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -210,7 +201,7 @@ func (h *ConversationHandler) UpdatePriority(c *gin.Context) {
 	}
 	var req contract.PriorityRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidPriority, "priority must be between 0 and 5", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidPriority, "priority must be between 0 and 5", http.StatusBadRequest))
 		return
 	}
 	conv, err := l.UpdatePriority(actorID, id, contract.ConversationPriorityInput{Priority: req.Priority}, conversationRequestInfo(c))
@@ -224,7 +215,7 @@ func (h *ConversationHandler) UpdatePriority(c *gin.Context) {
 func (h *ConversationHandler) Assign(c *gin.Context) {
 	l := logic.NewConversationLogic(c.Request.Context())
 
-	actorID, ok := conversationCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -234,7 +225,7 @@ func (h *ConversationHandler) Assign(c *gin.Context) {
 	}
 	var req contract.AssignRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidAgent, "agent_id is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidAgent, "agent_id is required", http.StatusBadRequest))
 		return
 	}
 	result, err := l.Assign(actorID, id, contract.ConversationAssignInput{AgentID: req.AgentID}, conversationRequestInfo(c))
@@ -252,7 +243,7 @@ func (h *ConversationHandler) Assign(c *gin.Context) {
 func (h *ConversationHandler) Unassign(c *gin.Context) {
 	l := logic.NewConversationLogic(c.Request.Context())
 
-	actorID, ok := conversationCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -285,7 +276,7 @@ func (h *ConversationHandler) ListAssignments(c *gin.Context) {
 func (h *ConversationHandler) SendMessage(c *gin.Context) {
 	l := logic.NewConversationLogic(c.Request.Context())
 
-	actorID, ok := conversationCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -295,7 +286,7 @@ func (h *ConversationHandler) SendMessage(c *gin.Context) {
 	}
 	var req contract.SendMessageRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "content is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "content is required", http.StatusBadRequest))
 		return
 	}
 	result, err := l.SendMessage(actorID, id, contract.ConversationSendMessageInput{
@@ -319,14 +310,14 @@ func (h *ConversationHandler) ListMessages(c *gin.Context) {
 	if !ok {
 		return
 	}
-	limit, err := commonhttp.QueryInt(c, "limit", 50, 1, 100)
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidLimit, err.Error(), http.StatusBadRequest))
+	limit, appErr := commonhttp.ParseIntQuery(c, "limit", 50, 1, 100, apperrors.CodeInvalidLimit)
+	if appErr != nil {
+		apperrors.AbortWithError(c, appErr)
 		return
 	}
-	after, err := commonhttp.QueryInt64(c, "afterSequence", 0, 0, 1<<62)
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidCursor, err.Error(), http.StatusBadRequest))
+	after, appErr := commonhttp.ParseInt64Query(c, "afterSequence", 0, 0, 1<<62, apperrors.CodeInvalidCursor)
+	if appErr != nil {
+		apperrors.AbortWithError(c, appErr)
 		return
 	}
 	page, err := l.ListMessages(id, after, limit)
@@ -344,9 +335,9 @@ func (h *ConversationHandler) ListEvents(c *gin.Context) {
 	if !ok {
 		return
 	}
-	limit, err := commonhttp.QueryInt(c, "limit", 50, 1, 100)
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidLimit, err.Error(), http.StatusBadRequest))
+	limit, appErr := commonhttp.ParseIntQuery(c, "limit", 50, 1, 100, apperrors.CodeInvalidLimit)
+	if appErr != nil {
+		apperrors.AbortWithError(c, appErr)
 		return
 	}
 	items, err := l.ListEvents(id, limit)
@@ -365,19 +356,10 @@ func validateStatus(v string) bool {
 	return false
 }
 
-func conversationCurrentUserID(c *gin.Context) (uuid.UUID, bool) {
-	uid, err := uuid.Parse(c.GetString(tenant.ContextUserIDKey))
-	if err != nil {
-		abortInvalidIdentity(c)
-		return uuid.Nil, false
-	}
-	return uid, true
-}
-
 func newConversationItem(in contract.ConversationConversationItem) contract.ConversationItem {
 	return contract.ConversationItem{
-		ConversationModel: in.ConversationModel,
-		CustomerName:      in.CustomerName, ChannelName: in.ChannelName, AssigneeName: in.AssigneeName,
+		APIConversation: in.APIConversation,
+		CustomerName:    in.CustomerName, ChannelName: in.ChannelName, AssigneeName: in.AssigneeName,
 	}
 }
 

@@ -16,7 +16,7 @@ type UserRoleModel struct {
 
 func (UserRoleModel) TableName() string { return "user_roles" }
 
-// UserRoleModelColumns 定义 UserRoleModel 的列名，避免手写字符串。
+// UserRoleModelCol 定义 UserRoleModel 的列名，避免手写字符串。
 var UserRoleModelCol = struct {
 	TenantID  string
 	UserID    string

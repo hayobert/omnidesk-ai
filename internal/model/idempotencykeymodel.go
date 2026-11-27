@@ -22,7 +22,7 @@ type IdempotencyKeyModel struct {
 
 func (IdempotencyKeyModel) TableName() string { return "idempotency_keys" }
 
-// IdempotencyKeyModelColumns 定义 IdempotencyKeyModel 的列名，避免手写字符串。
+// IdempotencyKeyModelCol 定义 IdempotencyKeyModel 的列名，避免手写字符串。
 var IdempotencyKeyModelCol = struct {
 	ID             string
 	TenantID       string

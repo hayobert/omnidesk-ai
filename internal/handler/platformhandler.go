@@ -38,7 +38,7 @@ func AdminMiddleware() gin.HandlerFunc {
 		provided := strings.TrimSpace(commonhttp.Header(c, tenant.ContextHeaderXPlatformAdminKey))
 		if len(expected) < 32 || len(provided) != len(expected) ||
 			subtle.ConstantTimeCompare([]byte(provided), []byte(expected)) != 1 {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodePlatformAdminUnauthorized, "valid platform administrator key is required", http.StatusUnauthorized))
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodePlatformAdminUnauthorized, "valid platform administrator key is required", http.StatusUnauthorized))
 			c.Abort()
 			return
 		}
@@ -85,12 +85,12 @@ func (h *PlatformHandler) UpdateTenant(c *gin.Context) {
 
 	id, err := uuid.Parse(c.Param("tenantID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidTenantId, "tenant id is invalid", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidTenantId, "tenant id is invalid", http.StatusBadRequest, err))
 		return
 	}
 	var in contract.UpdateTenantRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "status and plan_code are required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "status and plan_code are required", http.StatusBadRequest, err))
 		return
 	}
 	ip := net.ParseIP(c.ClientIP())
@@ -122,7 +122,7 @@ func (h *PlatformHandler) TenantUsage(c *gin.Context) {
 
 	id, err := uuid.Parse(c.Param("tenantID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidTenantId, "tenant id is invalid", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidTenantId, "tenant id is invalid", http.StatusBadRequest, err))
 		return
 	}
 	out, err := l.TenantUsage(infra.From(c.Request.Context()).DB, id)

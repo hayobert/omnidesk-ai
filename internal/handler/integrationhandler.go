@@ -46,7 +46,7 @@ func (h *IntegrationHandler) Create(c *gin.Context) {
 
 	tid := tenant.IDFrom(c.Request.Context())
 	if !l.Configured() {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeCredentialEncryptionNotConfigured, "configure AI_CREDENTIALS_ENCRYPTION_KEY before adding channel integrations", http.StatusServiceUnavailable))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeCredentialEncryptionNotConfigured, "configure AI_CREDENTIALS_ENCRYPTION_KEY before adding channel integrations", http.StatusServiceUnavailable))
 		return
 	}
 	channelID, ok := commonhttp.PathUUID(c, "channelID", apperrors.CodeInvalidChannelId, "channelID must be a UUID")
@@ -55,7 +55,7 @@ func (h *IntegrationHandler) Create(c *gin.Context) {
 	}
 	var in contract.CreateIntegrationRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Create(contract.IntegrationCreateInput{
@@ -96,7 +96,7 @@ func (h *IntegrationHandler) WhatsAppWebhook(c *gin.Context) {
 	}
 	body, err := io.ReadAll(io.LimitReader(c.Request.Body, 2<<20))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidWebhook, "could not read webhook", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidWebhook, "could not read webhook", http.StatusBadRequest))
 		return
 	}
 	signature := strings.TrimPrefix(commonhttp.Header(c, tenant.ContextHeaderXHubSignature256), "sha256=")
@@ -118,7 +118,7 @@ func (h *IntegrationHandler) TelegramWebhook(c *gin.Context) {
 	}
 	var in contract.TelegramUpdate
 	if err := c.ShouldBindJSON(&in); err != nil || in.UpdateID == 0 {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidWebhook, "invalid Telegram update", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidWebhook, "invalid Telegram update", http.StatusBadRequest))
 		return
 	}
 	if err := l.ProcessTelegramWebhook(resolved, toTelegramUpdate(in)); err != nil {

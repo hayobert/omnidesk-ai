@@ -27,7 +27,7 @@ type DocumentModel struct {
 
 func (DocumentModel) TableName() string { return "documents" }
 
-// DocumentModelColumns 定义 DocumentModel 的列名，避免手写字符串。
+// DocumentModelCol 定义 DocumentModel 的列名，避免手写字符串。
 var DocumentModelCol = struct {
 	ID              string
 	TenantID        string

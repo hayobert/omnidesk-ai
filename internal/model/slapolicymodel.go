@@ -21,7 +21,7 @@ type SLAPolicyModel struct {
 
 func (SLAPolicyModel) TableName() string { return "sla_policies" }
 
-// SLAPolicyModelColumns 定义 SLAPolicyModel 的列名，避免手写字符串。
+// SLAPolicyModelCol 定义 SLAPolicyModel 的列名，避免手写字符串。
 var SLAPolicyModelCol = struct {
 	ID                   string
 	TenantID             string

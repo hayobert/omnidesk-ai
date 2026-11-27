@@ -34,7 +34,7 @@ func (h *CustomerHandler) ListContacts(c *gin.Context) {
 func (h *CustomerHandler) CreateContact(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -60,7 +60,7 @@ func (h *CustomerHandler) CreateContact(c *gin.Context) {
 func (h *CustomerHandler) UpdateContact(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -90,7 +90,7 @@ func (h *CustomerHandler) UpdateContact(c *gin.Context) {
 func (h *CustomerHandler) SetPrimaryContact(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -113,7 +113,7 @@ func (h *CustomerHandler) SetPrimaryContact(c *gin.Context) {
 func (h *CustomerHandler) DeleteContact(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}

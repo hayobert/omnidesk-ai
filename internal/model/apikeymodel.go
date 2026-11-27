@@ -23,7 +23,7 @@ type APIKeyModel struct {
 
 func (APIKeyModel) TableName() string { return "api_keys" }
 
-// APIKeyModelColumns 定义 APIKeyModel 的列名，避免手写字符串。
+// APIKeyModelCol 定义 APIKeyModel 的列名，避免手写字符串。
 var APIKeyModelCol = struct {
 	ID         string
 	TenantID   string

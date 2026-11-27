@@ -23,7 +23,7 @@ type ChannelModel struct {
 
 func (ChannelModel) TableName() string { return "channels" }
 
-// ChannelModelColumns 定义 ChannelModel 的列名，避免手写字符串。
+// ChannelModelCol 定义 ChannelModel 的列名，避免手写字符串。
 var ChannelModelCol = struct {
 	ID             string
 	TenantID       string

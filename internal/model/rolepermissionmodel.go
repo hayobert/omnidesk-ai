@@ -16,7 +16,7 @@ type RolePermissionModel struct {
 
 func (RolePermissionModel) TableName() string { return "role_permissions" }
 
-// RolePermissionModelColumns 定义 RolePermissionModel 的列名，避免手写字符串。
+// RolePermissionModelCol 定义 RolePermissionModel 的列名，避免手写字符串。
 var RolePermissionModelCol = struct {
 	TenantID     string
 	RoleID       string

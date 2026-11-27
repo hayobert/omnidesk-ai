@@ -186,7 +186,7 @@ func (l *CRMLogic) ListSegments() ([]contract.CRMSegmentView, error) {
 		if err != nil {
 			return nil, apperrors.Wrap(apperrors.CodeDatabase, "could not count segment customers", http.StatusInternalServerError, err)
 		}
-		out = append(out, contract.CRMSegmentView{Segment: row, CustomerCount: count})
+		out = append(out, contract.CRMSegmentView{Segment: model.ToAPICustomerSegment(row), CustomerCount: count})
 	}
 	return out, nil
 }
@@ -242,7 +242,7 @@ func (l *CRMLogic) SegmentCustomers(id uuid.UUID) (contract.CRMSegmentCustomersV
 	if err != nil {
 		return contract.CRMSegmentCustomersView{}, apperrors.Wrap(apperrors.CodeDatabase, "could not load segment customers", http.StatusInternalServerError, err)
 	}
-	return contract.CRMSegmentCustomersView{Items: rows, Count: len(rows), Limit: 500}, nil
+	return contract.CRMSegmentCustomersView{Items: model.ToAPICustomers(rows), Count: len(rows), Limit: 500}, nil
 }
 
 // SetSegmentMembers 在动态筛选之外手工加入或排除客户。

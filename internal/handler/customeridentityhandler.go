@@ -35,7 +35,7 @@ func (h *CustomerHandler) ListIdentities(c *gin.Context) {
 func (h *CustomerHandler) AttachIdentity(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -66,7 +66,7 @@ func (h *CustomerHandler) AttachIdentity(c *gin.Context) {
 func (h *CustomerHandler) DetachIdentity(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}

@@ -21,7 +21,7 @@ type TenantModel struct {
 
 func (TenantModel) TableName() string { return "tenants" }
 
-// TenantModelColumns 定义 TenantModel 的列名，避免手写字符串。
+// TenantModelCol 定义 TenantModel 的列名，避免手写字符串。
 var TenantModelCol = struct {
 	ID        string
 	Name      string

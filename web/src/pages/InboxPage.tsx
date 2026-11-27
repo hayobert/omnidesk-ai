@@ -23,7 +23,7 @@ const { message } = App.useApp()
   const [dismissedCommand, setDismissedCommand] = useState<string | null>(null)
   const [suggestionIndex, setSuggestionIndex] = useState(0)
   const imageURLsRef = useRef<Record<string, string>>({})
-  const [, setImageTick] = useState(0)
+  const [imageURLs, setImageURLs] = useState<Record<string, string>>({})
   const [replyOpen, setReplyOpen] = useState(false)
   const [replyForm] = Form.useForm()
   const queryClient = useQueryClient()
@@ -36,15 +36,16 @@ const { message } = App.useApp()
   const messages = useMemo(() => messagesQuery.data?.items ?? [], [messagesQuery.data?.items])
   type Attachment = { id: string; message_id: string; filename: string; mime_type: string; file_size: number }
   const attachmentsQuery = useQuery({ queryKey: ['attachments', selected?.id], enabled: !!selected?.id, queryFn: () => api.get<Attachment[]>(`/conversations/${selected!.id}/attachments`), refetchInterval: 10000 })
-  const attachments = attachmentsQuery.data ?? []
+  const attachments = useMemo(() => attachmentsQuery.data ?? [], [attachmentsQuery.data])
   useEffect(() => {
     let cancelled = false
     for (const item of attachments) {
       if (!item.mime_type?.startsWith('image/') || imageURLsRef.current[item.id]) continue
       void fetchBlob(`/attachments/${item.id}/download`).then((blob) => {
         if (cancelled) return
-        imageURLsRef.current[item.id] = URL.createObjectURL(blob)
-        setImageTick((v) => v + 1)
+        const url = URL.createObjectURL(blob)
+        imageURLsRef.current[item.id] = url
+        setImageURLs((prev) => ({ ...prev, [item.id]: url }))
       }).catch(() => { /* 图片加载失败时仍保留下载入口 */ })
     }
     return () => { cancelled = true }
@@ -61,7 +62,6 @@ const { message } = App.useApp()
     ? quickReplies.filter((r) => !commandKeyword || (r.shortcut || '').toLowerCase().includes(commandKeyword) || r.title.toLowerCase().includes(commandKeyword)).slice(0, 6)
     : []
   const suggestionsOpen = !!activeCommand && activeCommand !== dismissedCommand && suggestionReplies.length > 0
-  useEffect(() => setSuggestionIndex(0), [activeCommand])
   const createReply = useMutation({ mutationFn: (v: object) => api.post('/support/quick-replies', v), onSuccess: async () => { message.success('快捷回复已创建'); setReplyOpen(false); replyForm.resetFields(); await queryClient.invalidateQueries({ queryKey: ['support-replies'] }) }, onError: (e) => message.error(e instanceof Error ? e.message : '创建快捷回复失败') })
   const agentsQuery = useQuery({ queryKey:['support-agents'], queryFn:()=>api.get<unknown>('/support/agents') })
   const agents = unwrapItems<{id:string;display_name:string;email:string;presence:string;active_conversations:number}>(agentsQuery.data)
@@ -80,7 +80,7 @@ const { message } = App.useApp()
         const response = await fetch(`${base}/conversations/${selected.id}/events/stream`, { headers, signal: controller.signal })
         if (response.status === 401) {
           if (await refreshAccessToken()) retryTimer = window.setTimeout(connect, 100)
-          else window.dispatchEvent(new CustomEvent('omnidesk:unauthorized'))
+          // A failed refresh already cleared the session and dispatched omnidesk:unauthorized.
           return
         }
         if (!response.ok || !response.body) { retryTimer = window.setTimeout(connect, 2500); return }
@@ -188,6 +188,7 @@ const { message } = App.useApp()
     const replaced = activeCommand ? draft.replace(/(^|\s)(\/[^\s]*)$/, (_match, prefix: string) => `${prefix}${reply.content}`) : null
     setDraft(replaced ?? (draft ? `${draft}\n${reply.content}` : reply.content))
     setDismissedCommand(null)
+    setSuggestionIndex(0)
   }
 
   const sortedMessages = useMemo(() => [...messages].sort((a, b) => a.sequence_no - b.sequence_no), [messages])
@@ -214,7 +215,7 @@ const { message } = App.useApp()
               {selected.status !== 'resolved' && selected.status !== 'closed' && <Popconfirm title="结束该会话并释放坐席接待容量？" okText="确认结束" cancelText="取消" onConfirm={() => void closeConversation()}><Button size="small" type="primary" icon={<CheckOutlined />}>结束会话</Button></Popconfirm>}
             </div>
           </div>
-          <div className="chat-messages">{messagesQuery.isLoading ? <Skeleton active /> : sortedMessages.length === 0 ? <Empty description="还没有消息，发送第一条消息开始沟通" /> : sortedMessages.map((item) => <div key={item.id} className={`message-line ${item.sender_type === 'agent' || item.sender_type === 'ai' ? 'outgoing' : 'incoming'}`}><div className="message-avatar">{item.sender_type === 'ai' ? <RobotOutlined /> : item.sender_type === 'agent' ? <UserOutlined /> : (selected.customer_name || '访').slice(0, 1)}</div><div className="message-body"><div className="message-meta"><Text strong>{senderLabel(item.sender_type)}</Text><Text type="secondary">{formatTime(item.created_at, true)}</Text></div><div className="message-bubble">{item.content || `[${item.message_type}]`}</div>{attachments.filter((a) => a.message_id === item.id).map((a) => { const imageURL = imageURLsRef.current[a.id]; const isImage = !!a.mime_type?.startsWith('image/'); return <div key={a.id} className="attachment-chip">
+          <div className="chat-messages">{messagesQuery.isLoading ? <Skeleton active /> : sortedMessages.length === 0 ? <Empty description="还没有消息，发送第一条消息开始沟通" /> : sortedMessages.map((item) => <div key={item.id} className={`message-line ${item.sender_type === 'agent' || item.sender_type === 'ai' ? 'outgoing' : 'incoming'}`}><div className="message-avatar">{item.sender_type === 'ai' ? <RobotOutlined /> : item.sender_type === 'agent' ? <UserOutlined /> : (selected.customer_name || '访').slice(0, 1)}</div><div className="message-body"><div className="message-meta"><Text strong>{senderLabel(item.sender_type)}</Text><Text type="secondary">{formatTime(item.created_at, true)}</Text></div><div className="message-bubble">{item.content || `[${item.message_type}]`}</div>{attachments.filter((a) => a.message_id === item.id).map((a) => { const imageURL = imageURLs[a.id]; const isImage = !!a.mime_type?.startsWith('image/'); return <div key={a.id} className="attachment-chip">
   {isImage && imageURL ? <button type="button" className="attachment-thumb" title="预览图片" onClick={() => setPreviewImage({ url: imageURL, filename: a.filename })}><img src={imageURL} alt={a.filename} /></button> : isImage ? <Text type="secondary">图片加载中…</Text> : null}
   <PaperClipOutlined className="attachment-icon" />
   <span className="attachment-meta"><span className="attachment-name">{a.filename}</span><span className="attachment-size">{formatBytes(a.file_size)}</span></span>
@@ -228,7 +229,7 @@ const { message } = App.useApp()
      <span style={{minWidth:0,flex:1}}><Text strong style={{fontSize:12}}>{r.title}</Text><Text type="secondary" style={{display:'block',fontSize:11,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{r.content}</Text></span>
     </button>)}
    </div> : null}
-   <Input.TextArea value={draft} onChange={(e)=>{setDraft(e.target.value);setDismissedCommand(null)}} onKeyDown={(e)=>{if(!suggestionsOpen)return;if(e.key==='ArrowDown'){e.preventDefault();setSuggestionIndex(v=>(v+1)%suggestionReplies.length)}else if(e.key==='ArrowUp'){e.preventDefault();setSuggestionIndex(v=>(v-1+suggestionReplies.length)%suggestionReplies.length)}else if(e.key==='Escape'){e.preventDefault();setDismissedCommand(activeCommand)}}} onPressEnter={(e)=>{if(suggestionsOpen){e.preventDefault();const reply=suggestionReplies[suggestionIndex];if(reply)applyQuickReply(reply);return}if(!e.shiftKey){e.preventDefault();void send()}}} placeholder="输入消息，输入 / 搜索快捷回复，Enter 发送，Shift + Enter 换行" autoSize={{ minRows: 2, maxRows: 5 }} />
+   <Input.TextArea value={draft} onChange={(e)=>{setDraft(e.target.value);setDismissedCommand(null);setSuggestionIndex(0)}} onKeyDown={(e)=>{if(!suggestionsOpen)return;if(e.key==='ArrowDown'){e.preventDefault();setSuggestionIndex(v=>(v+1)%suggestionReplies.length)}else if(e.key==='ArrowUp'){e.preventDefault();setSuggestionIndex(v=>(v-1+suggestionReplies.length)%suggestionReplies.length)}else if(e.key==='Escape'){e.preventDefault();setDismissedCommand(activeCommand)}}} onPressEnter={(e)=>{if(suggestionsOpen){e.preventDefault();const reply=suggestionReplies[suggestionIndex];if(reply)applyQuickReply(reply);return}if(!e.shiftKey){e.preventDefault();void send()}}} placeholder="输入消息，输入 / 搜索快捷回复，Enter 发送，Shift + Enter 换行" autoSize={{ minRows: 2, maxRows: 5 }} />
   </div>}<div className="composer-actions"><Space><Button icon={<PaperClipOutlined />} disabled={internalMode} onClick={() => document.getElementById('inbox-attachment-input')?.click()}>添加附件</Button><input id="inbox-attachment-input" type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/csv,.docx,.xlsx" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />{selectedFile ? <Text type="secondary">{selectedFile.name}</Text> : <Text type="secondary">支持图片、PDF、DOCX、XLSX，最大 20 MB</Text>}</Space><Button type="primary" icon={<SendOutlined />} onClick={() => void (internalMode?sendNote():send())} disabled={internalMode?!noteDraft.trim():(!draft.trim() && !selectedFile)}>{internalMode?'保存备注':'发送消息'}</Button></div></div>
         </> : <div className="chat-empty"><Empty description="选择一个会话开始处理" /></div>}
       </main>

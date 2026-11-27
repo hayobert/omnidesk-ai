@@ -24,7 +24,7 @@ type DocumentChunkModel struct {
 
 func (DocumentChunkModel) TableName() string { return "document_chunks" }
 
-// DocumentChunkModelColumns 定义 DocumentChunkModel 的列名，避免手写字符串。
+// DocumentChunkModelCol 定义 DocumentChunkModel 的列名，避免手写字符串。
 var DocumentChunkModelCol = struct {
 	ID                 string
 	TenantID           string

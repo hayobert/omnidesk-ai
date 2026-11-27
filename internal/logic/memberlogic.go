@@ -76,16 +76,6 @@ func tokenHash(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// ParseInviteToken 只做格式/租户解析，供 handler 在开启事务前定位租户。
-func ParseInviteToken(token string) (uuid.UUID, string, error) {
-	parts := strings.SplitN(token, ".", 2)
-	if len(parts) != 2 || len(parts[1]) < 40 {
-		return uuid.Nil, "", errors.New("invalid invitation token")
-	}
-	tid, err := uuid.Parse(parts[0])
-	return tid, token, err
-}
-
 func (l *MemberLogic) validateRoleGrant(ctx context.Context, tx *gorm.DB, tenantID, actorID uuid.UUID, roleIDs []uuid.UUID) error {
 	count, err := l.repo.CountRoleMembers(ctx, tx, tenantID, roleIDs)
 	if err != nil {
@@ -251,7 +241,27 @@ func (l *MemberLogic) Invite(actorID uuid.UUID, in contract.MemberInviteInput, r
 	if err := l.repo.WriteAudit(l.ctx, tx, tenantID, actorID, "member.invited", user.ID, map[string]any{"email": email, "role_ids": roleIDs}, req); err != nil {
 		return contract.MemberInviteResult{}, apperrors.Wrap(apperrors.CodeAuditWriteFailed, "could not write audit record", http.StatusInternalServerError, err)
 	}
-	return contract.MemberInviteResult{Invitation: inv, MemberID: user.ID, Email: email, InviteToken: token}, nil
+	return contract.MemberInviteResult{Invitation: model.ToAPIMemberInvitation(inv), MemberID: user.ID, Email: email, InviteToken: token}, nil
+}
+
+// AcceptInTx 在邀请 token 指向的租户事务中执行邀请接受，
+// 将 RLS 事务边界从 HTTP 层下沉到 logic 层。
+func (l *MemberLogic) AcceptInTx(in contract.MemberAcceptInput) (uuid.UUID, error) {
+	tenantID, _, err := tenant.ParseInviteToken(strings.TrimSpace(in.Token))
+	if err != nil {
+		return uuid.Nil, apperrors.NewPublic(apperrors.CodeInvalidInvitationToken, "invalid invitation token", http.StatusBadRequest)
+	}
+	var memberID uuid.UUID
+	err = WithTenantTx(l.ctx, tenantID,
+		"could not start transaction", "could not complete invitation",
+		func(txCtx context.Context) error {
+			id, err := NewMemberLogic(txCtx).Accept(in)
+			if err == nil {
+				memberID = id
+			}
+			return err
+		})
+	return memberID, err
 }
 
 func (l *MemberLogic) Accept(in contract.MemberAcceptInput) (uuid.UUID, error) {
@@ -265,7 +275,7 @@ func (l *MemberLogic) Accept(in contract.MemberAcceptInput) (uuid.UUID, error) {
 	if name == "" || len(name) > 128 {
 		return uuid.Nil, apperrors.New(apperrors.CodeInvalidDisplayName, "display_name must contain 1-128 characters", http.StatusBadRequest)
 	}
-	parsedTenantID, token, err := ParseInviteToken(strings.TrimSpace(in.Token))
+	parsedTenantID, token, err := tenant.ParseInviteToken(strings.TrimSpace(in.Token))
 	if err != nil || parsedTenantID != tenantID {
 		return uuid.Nil, apperrors.New(apperrors.CodeInvalidInvitationToken, "invalid invitation token", http.StatusBadRequest)
 	}
@@ -537,7 +547,7 @@ func workspaceInviteUsable(link *model.WorkspaceInviteLinkModel) bool {
 }
 
 func (l *MemberLogic) workspaceInviteForToken(ctx context.Context, tx *gorm.DB, rawToken string) (uuid.UUID, *model.WorkspaceInviteLinkModel, string, error) {
-	tenantID, token, err := ParseInviteToken(strings.TrimSpace(rawToken))
+	tenantID, token, err := tenant.ParseInviteToken(strings.TrimSpace(rawToken))
 	if err != nil || tenantID == uuid.Nil {
 		return uuid.Nil, nil, "", apperrors.New(apperrors.CodeInvalidInvitationToken, "invalid invitation token", http.StatusBadRequest)
 	}
@@ -554,7 +564,7 @@ func (l *MemberLogic) workspaceInviteForToken(ctx context.Context, tx *gorm.DB, 
 	return tenantID, link, token, nil
 }
 
-// CreateInviteLink 创建可重复使用的角色绑定工作空间邀请链接。
+// CreateInviteLink 创建可重复使用的角色绑定工作空间邀请链接（不限使用次数，72 小时内有效）。
 func (l *MemberLogic) CreateInviteLink(actorID uuid.UUID, in contract.MemberInviteLinkInput, req contract.MemberRequestInfo) (contract.MemberInviteLinkResult, error) {
 	scope, _ := tenant.FromContext(l.ctx)
 	tx, tenantID := scope.DB, scope.TenantID
@@ -592,7 +602,7 @@ func (l *MemberLogic) CreateInviteLink(actorID uuid.UUID, in contract.MemberInvi
 
 // beginInviteTx 开启事务并依据邀请 token 设置租户上下文，使 RLS 可见目标空间数据。
 func (l *MemberLogic) beginInviteTx(ctx context.Context, rawToken string) (*gorm.DB, error) {
-	tenantID, _, err := ParseInviteToken(strings.TrimSpace(rawToken))
+	tenantID, _, err := tenant.ParseInviteToken(strings.TrimSpace(rawToken))
 	if err != nil || tenantID == uuid.Nil {
 		return nil, apperrors.New(apperrors.CodeInvalidInvitationToken, "invalid invitation token", http.StatusBadRequest)
 	}

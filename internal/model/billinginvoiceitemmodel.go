@@ -23,7 +23,7 @@ type BillingInvoiceItemModel struct {
 
 func (BillingInvoiceItemModel) TableName() string { return "billing_invoice_items" }
 
-// BillingInvoiceItemModelColumns 定义 BillingInvoiceItemModel 的列名，避免手写字符串。
+// BillingInvoiceItemModelCol 定义 BillingInvoiceItemModel 的列名，避免手写字符串。
 var BillingInvoiceItemModelCol = struct {
 	ID             string
 	TenantID       string

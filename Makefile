@@ -22,10 +22,10 @@ init-db: ## 初始化数据库（init-db 服务，已初始化则跳过）
 db-status: ## 查看数据库初始化状态
 	docker compose exec -T postgres sh -lc 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT table_name FROM information_schema.tables WHERE table_schema = '''public''' AND table_name = '''tenants''';"'
 
-check: ## gofmt + go vet + go test
-	./scripts/check.sh
+check: ## gofmt + go vet + go test + web lint/build
+	bash ./scripts/check.sh
 
-test: ## 运行单元测试
+test: ## 运行单元测试（与 check.sh 中的 go test 一致）
 	go test ./...
 
 build: ## 编译 API 到 bin/omnidesk-api

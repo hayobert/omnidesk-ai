@@ -18,7 +18,7 @@ type CustomerTagRelationModel struct {
 
 func (CustomerTagRelationModel) TableName() string { return "customer_tag_relations" }
 
-// CustomerTagRelationModelColumns 定义 CustomerTagRelationModel 的列名，避免手写字符串。
+// CustomerTagRelationModelCol 定义 CustomerTagRelationModel 的列名，避免手写字符串。
 var CustomerTagRelationModelCol = struct {
 	ID         string
 	TenantID   string

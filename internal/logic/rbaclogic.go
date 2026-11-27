@@ -76,6 +76,23 @@ func (l *RBACLogic) SeedDefaultRoles(ctx context.Context, tx *gorm.DB, tenantID 
 	return nil
 }
 
+// HasPermissionInTx 在短事务中读取权限集合，供 SSE/WebSocket 长连接使用。
+// 租户 RLS 上下文由 logic 层设置，调用方不接触事务。
+func HasPermissionInTx(ctx context.Context, db *gorm.DB, tenantID, userID uuid.UUID, permissionCode string) (bool, error) {
+	var allowed bool
+	err := withTenantTxOn(ctx, db, tenantID,
+		"could not verify permission", "could not verify permission",
+		func(txCtx context.Context) error {
+			permissions, err := NewRBACLogic(txCtx).PermissionSet(userID)
+			if err != nil {
+				return apperrors.WrapPublic(apperrors.CodePermissionCheckFailed, "could not verify permission", http.StatusInternalServerError, err)
+			}
+			_, allowed = permissions[permissionCode]
+			return nil
+		})
+	return allowed, err
+}
+
 func (l *RBACLogic) PermissionSet(userID uuid.UUID) (map[string]struct{}, error) {
 	scope, _ := tenant.FromContext(l.ctx)
 	tx := scope.DB

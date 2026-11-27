@@ -88,6 +88,49 @@ func (l *AttachmentLogic) UploadVisitor(conversationID, messageID uuid.UUID, in 
 	return l.store(l.ctx, tx, tenantID, conversationID, messageID, in, "unsupported attachment type")
 }
 
+// UploadFileLoader 延迟读取 multipart 文件，使 logic 能在校验会话/消息之后再读文件，
+// 与原有 HTTP 层的错误优先级保持一致。
+type UploadFileLoader func() (contract.AttachmentUploadFile, func(), error)
+
+// UploadVisitorTx 在带 RLS 上下文的事务中完成访客上传的校验与落库。
+func (l *AttachmentLogic) UploadVisitorTx(tenantID, conversationID, channelID, customerID, messageID uuid.UUID, load UploadFileLoader) (contract.AttachmentUploadResult, error) {
+	var out contract.AttachmentUploadResult
+	err := WithTenantTx(l.ctx, tenantID,
+		"could not start attachment transaction", "could not commit attachment metadata",
+		func(txCtx context.Context) error {
+			txLogic := NewAttachmentLogic(txCtx)
+			if err := txLogic.VerifyVisitorConversation(conversationID, channelID, customerID); err != nil {
+				return err
+			}
+			if err := txLogic.VerifyVisitorMessage(conversationID, messageID); err != nil {
+				return err
+			}
+			file, closeFile, err := load()
+			if err != nil {
+				return err
+			}
+			defer closeFile()
+			out, err = txLogic.UploadVisitor(conversationID, messageID, file)
+			return err
+		})
+	return out, err
+}
+
+// DownloadVisitorTx 在带 RLS 上下文的短事务中读取访客附件。
+func (l *AttachmentLogic) DownloadVisitorTx(tenantID, conversationID, attachmentID uuid.UUID) (contract.AttachmentDownloadResult, error) {
+	var out contract.AttachmentDownloadResult
+	err := WithTenantTx(l.ctx, tenantID,
+		"could not start attachment query", "could not commit attachment query",
+		func(txCtx context.Context) error {
+			result, err := NewAttachmentLogic(txCtx).DownloadVisitor(conversationID, attachmentID)
+			if err == nil {
+				out = result
+			}
+			return err
+		})
+	return out, err
+}
+
 func (l *AttachmentLogic) Download(id uuid.UUID) (contract.AttachmentDownloadResult, error) {
 	scope, _ := tenant.FromContext(l.ctx)
 	tx := scope.DB
@@ -149,7 +192,7 @@ func (l *AttachmentLogic) openObject(ctx context.Context, row model.MessageAttac
 		_ = object.Close()
 		return contract.AttachmentDownloadResult{}, apperrors.Wrap(apperrors.CodeObjectNotFound, "stored attachment was not found", http.StatusNotFound, err)
 	}
-	return contract.AttachmentDownloadResult{Row: row, Object: object}, nil
+	return contract.AttachmentDownloadResult{Row: model.ToAPIMessageAttachment(row), Object: object}, nil
 }
 
 func (l *AttachmentLogic) store(ctx context.Context, tx *gorm.DB, tenantID, conversationID, messageID uuid.UUID, in contract.AttachmentUploadFile, unsupportedMessage string) (contract.AttachmentUploadResult, error) {

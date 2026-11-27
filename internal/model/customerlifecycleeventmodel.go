@@ -20,7 +20,7 @@ type CustomerLifecycleEventModel struct {
 
 func (CustomerLifecycleEventModel) TableName() string { return "customer_lifecycle_events" }
 
-// CustomerLifecycleEventModelColumns 定义 CustomerLifecycleEventModel 的列名，避免手写字符串。
+// CustomerLifecycleEventModelCol 定义 CustomerLifecycleEventModel 的列名，避免手写字符串。
 var CustomerLifecycleEventModelCol = struct {
 	ID         string
 	TenantID   string

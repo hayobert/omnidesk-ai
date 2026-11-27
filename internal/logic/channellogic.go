@@ -473,6 +473,68 @@ func (l *ChannelLogic) VerifyVisitorChannel(channelID uuid.UUID) (model.ChannelM
 	return *channel, nil
 }
 
+// ChannelRequestVerifier 在 logic 的事务内执行请求级校验（如 Origin、pathKey）。
+type ChannelRequestVerifier func(channel model.ChannelModel) error
+
+// CreateWebSessionTx 在租户 RLS 事务中创建访客会话。
+func (l *ChannelLogic) CreateWebSessionTx(channel contract.ChannelResolvedChannel, displayName, email *string) (contract.ChannelVisitorSession, error) {
+	var session contract.ChannelVisitorSession
+	err := WithTenantTx(l.ctx, channel.TenantID,
+		"could not start visitor session", "could not commit visitor session",
+		func(txCtx context.Context) error {
+			result, err := NewChannelLogic(txCtx).CreateWebSession(channel, displayName, email)
+			if err == nil {
+				session = result
+			}
+			return err
+		})
+	return session, err
+}
+
+// SendWebMessageTx 在租户 RLS 事务中校验访客渠道并写入消息。
+func (l *ChannelLogic) SendWebMessageTx(tenantID, channelID, conversationID, customerID uuid.UUID, content string, clientMessageID *string, verify ChannelRequestVerifier) (contract.ChannelMessageResult, error) {
+	var result contract.ChannelMessageResult
+	err := WithTenantTx(l.ctx, tenantID,
+		"could not start message transaction", "could not commit visitor message",
+		func(txCtx context.Context) error {
+			txLogic := NewChannelLogic(txCtx)
+			channel, err := txLogic.VerifyVisitorChannel(channelID)
+			if err != nil {
+				return err
+			}
+			if verify != nil {
+				if err := verify(channel); err != nil {
+					return err
+				}
+			}
+			result, err = txLogic.SendWebMessage(channelID, conversationID, customerID, content, clientMessageID)
+			return err
+		})
+	return result, err
+}
+
+// ListWebMessagesTx 在租户 RLS 事务中校验访客渠道并读取消息。
+func (l *ChannelLogic) ListWebMessagesTx(tenantID, channelID, conversationID, customerID uuid.UUID, after int64, limit int, verify ChannelRequestVerifier) (contract.ChannelMessageList, error) {
+	var list contract.ChannelMessageList
+	err := WithTenantTx(l.ctx, tenantID,
+		"could not start message query", "could not commit message query",
+		func(txCtx context.Context) error {
+			txLogic := NewChannelLogic(txCtx)
+			channel, err := txLogic.VerifyVisitorChannel(channelID)
+			if err != nil {
+				return err
+			}
+			if verify != nil {
+				if err := verify(channel); err != nil {
+					return err
+				}
+			}
+			list, err = txLogic.ListWebMessages(channelID, conversationID, customerID, after, limit)
+			return err
+		})
+	return list, err
+}
+
 func (l *ChannelLogic) SendWebMessage(channelID, conversationID, customerID uuid.UUID, content string, clientMessageID *string) (contract.ChannelMessageResult, error) {
 	scope, _ := tenant.FromContext(l.ctx)
 	tx := scope.DB
@@ -528,7 +590,7 @@ func newMessageList(items []model.MessageModel, after int64, limit int) contract
 	if len(items) > 0 {
 		next = items[len(items)-1].SequenceNo
 	}
-	return contract.ChannelMessageList{Items: items, NextAfterSequence: next, HasMore: len(items) == limit}
+	return contract.ChannelMessageList{Items: model.ToAPIMessages(items), NextAfterSequence: next, HasMore: len(items) == limit}
 }
 
 func validOrigins(values []string) ([]string, error) {

@@ -19,7 +19,7 @@ type ConversationInternalNoteModel struct {
 
 func (ConversationInternalNoteModel) TableName() string { return "conversation_internal_notes" }
 
-// ConversationInternalNoteModelColumns 定义 ConversationInternalNoteModel 的列名，避免手写字符串。
+// ConversationInternalNoteModelCol 定义 ConversationInternalNoteModel 的列名，避免手写字符串。
 var ConversationInternalNoteModelCol = struct {
 	ID             string
 	TenantID       string

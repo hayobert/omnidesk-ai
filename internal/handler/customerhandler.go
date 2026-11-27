@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
 	commonhttp "github.com/hayobert/omnidesk-ai/internal/common/http"
 	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
@@ -22,15 +21,6 @@ type CustomerHandler struct{}
 
 // NewCustomerHandler 构造 customer 模块的 CustomerHandler。
 func NewCustomerHandler() *CustomerHandler { return &CustomerHandler{} }
-
-func customerCurrentUserID(c *gin.Context) (uuid.UUID, bool) {
-	userID, err := uuid.Parse(c.GetString(tenant.ContextUserIDKey))
-	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidIdentity, "user identity is invalid", http.StatusUnauthorized))
-		return uuid.Nil, false
-	}
-	return userID, true
-}
 
 func customerAuditContext(c *gin.Context) contract.CustomerAuditContext {
 	return contract.CustomerAuditContext{
@@ -55,7 +45,7 @@ func bindJSON(c *gin.Context, dst any) error {
 }
 
 func badRequest(code, message string) error {
-	return apperrors.New(code, message, http.StatusBadRequest)
+	return apperrors.NewPublic(code, message, http.StatusBadRequest)
 }
 
 func (h *CustomerHandler) List(c *gin.Context) {
@@ -73,7 +63,7 @@ func (h *CustomerHandler) List(c *gin.Context) {
 	}
 	out := make([]contract.CustomerResponse, 0, len(items))
 	for _, item := range items {
-		out = append(out, customerResponse(item))
+		out = append(out, customerResponse(model.ToAPICustomer(item)))
 	}
 	commonhttp.Page(c, out, filters.Page, filters.PageSize, total)
 }
@@ -81,7 +71,7 @@ func (h *CustomerHandler) List(c *gin.Context) {
 func (h *CustomerHandler) Create(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -97,7 +87,7 @@ func (h *CustomerHandler) Create(c *gin.Context) {
 		apperrors.AbortWithError(c, err)
 		return
 	}
-	commonhttp.Created(c, customerResponse(item))
+	commonhttp.Created(c, customerResponse(model.ToAPICustomer(item)))
 }
 
 func (h *CustomerHandler) Get(c *gin.Context) {
@@ -125,7 +115,7 @@ func (h *CustomerHandler) Get(c *gin.Context) {
 func (h *CustomerHandler) Update(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -145,13 +135,13 @@ func (h *CustomerHandler) Update(c *gin.Context) {
 		apperrors.AbortWithError(c, err)
 		return
 	}
-	commonhttp.OK(c, http.StatusOK, customerResponse(item))
+	commonhttp.OK(c, http.StatusOK, customerResponse(model.ToAPICustomer(item)))
 }
 
 func (h *CustomerHandler) Delete(c *gin.Context) {
 	l := logic.NewCustomerLogic(c.Request.Context())
 
-	actorID, ok := customerCurrentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -166,7 +156,7 @@ func (h *CustomerHandler) Delete(c *gin.Context) {
 	commonhttp.OK(c, http.StatusOK, gin.H{"id": customerID, "deleted": true})
 }
 
-func customerResponse(c model.CustomerModel) contract.CustomerResponse {
+func customerResponse(c contract.APICustomer) contract.CustomerResponse {
 	metadata := c.Metadata
 	if len(metadata) == 0 {
 		metadata = json.RawMessage(`{}`)
@@ -204,7 +194,7 @@ func customerIdentityResponse(row contract.CustomerCustomerIdentityListRow) cont
 	}
 }
 
-func customerIdentityModelResponse(item model.CustomerIdentityModel, channel model.ChannelModel) contract.CustomerChannelIdentityResponse {
+func customerIdentityModelResponse(item contract.APICustomerIdentity, channel contract.APIChannel) contract.CustomerChannelIdentityResponse {
 	return contract.CustomerChannelIdentityResponse{
 		ID: item.ID, CustomerID: item.CustomerID, ChannelID: item.ChannelID,
 		ChannelName: channel.Name, ChannelType: channel.Type,

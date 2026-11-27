@@ -17,7 +17,7 @@ import (
 func TenantDB(c *gin.Context, code, message string) (*gorm.DB, bool) {
 	tx := tenant.DBFrom(c.Request.Context())
 	if tx == nil {
-		apperrors.AbortWithError(c, apperrors.New(code, message, http.StatusInternalServerError))
+		apperrors.AbortWithError(c, apperrors.NewPublic(code, message, http.StatusInternalServerError))
 		return nil, false
 	}
 	return tx, true
@@ -27,15 +27,17 @@ func TenantDB(c *gin.Context, code, message string) (*gorm.DB, bool) {
 func ContextUUID(c *gin.Context, key, code, message string) (uuid.UUID, bool) {
 	value, err := uuid.Parse(c.GetString(key))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(code, message, http.StatusUnauthorized))
+		apperrors.AbortWithError(c, apperrors.NewPublic(code, message, http.StatusUnauthorized))
 		return uuid.Nil, false
 	}
 	return value, true
 }
 
-// CurrentUserID 解析当前登录用户 ID；失败时返回 401。
-func CurrentUserID(c *gin.Context, code, message string) (uuid.UUID, bool) {
-	return ContextUUID(c, tenant.ContextUserIDKey, code, message)
+// CurrentUserID 解析当前登录用户 ID；失败时按统一错误码写 401 响应。
+// 所有 handler 共用此入口，避免各处自行解析导致错误码与文案不一致。
+func CurrentUserID(c *gin.Context) (uuid.UUID, bool) {
+	return ContextUUID(c, tenant.ContextUserIDKey,
+		apperrors.CodeInvalidIdentity, apperrors.MessageFor(apperrors.CodeInvalidIdentity))
 }
 
 // CurrentTenantID 解析当前租户 ID；失败时返回 401。
@@ -111,7 +113,7 @@ func OptionalContextUUID(c *gin.Context, key string) (uuid.UUID, bool) {
 func PathUUID(c *gin.Context, key, code, message string) (uuid.UUID, bool) {
 	value, err := uuid.Parse(c.Param(key))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(code, message, http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(code, message, http.StatusBadRequest))
 		return uuid.Nil, false
 	}
 	return value, true
@@ -128,7 +130,7 @@ func MustPathUUID(c *gin.Context, key, code, message string) (uuid.UUID, bool) {
 func PathUUIDErr(c *gin.Context, key, code, message string) (uuid.UUID, error) {
 	id, err := uuid.Parse(c.Param(key))
 	if err != nil {
-		return uuid.Nil, apperrors.New(code, message, http.StatusBadRequest)
+		return uuid.Nil, apperrors.NewPublic(code, message, http.StatusBadRequest)
 	}
 	return id, nil
 }

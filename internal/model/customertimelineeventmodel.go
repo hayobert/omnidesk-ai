@@ -23,7 +23,7 @@ type CustomerTimelineEventModel struct {
 
 func (CustomerTimelineEventModel) TableName() string { return "customer_timeline_events" }
 
-// CustomerTimelineEventModelColumns 定义 CustomerTimelineEventModel 的列名，避免手写字符串。
+// CustomerTimelineEventModelCol 定义 CustomerTimelineEventModel 的列名，避免手写字符串。
 var CustomerTimelineEventModelCol = struct {
 	ID         string
 	TenantID   string

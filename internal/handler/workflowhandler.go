@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
 	commonhttp "github.com/hayobert/omnidesk-ai/internal/common/http"
-	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
 	"github.com/hayobert/omnidesk-ai/internal/model"
@@ -21,19 +20,10 @@ type WorkflowHandler struct{}
 // NewWorkflowHandler 构造 workflow 模块的 WorkflowHandler。
 func NewWorkflowHandler() *WorkflowHandler { return &WorkflowHandler{} }
 
-// currentUserID 解析当前用户 ID，失败时直接写入统一错误响应。
-func (h *WorkflowHandler) currentUserID(c *gin.Context) (uuid.UUID, bool) {
-	uid, ok := commonhttp.ContextUUID(c, tenant.ContextUserIDKey, apperrors.CodeInvalidIdentity, "user identity is invalid")
-	if !ok {
-		return uuid.Nil, false
-	}
-	return uid, true
-}
-
 func (h *WorkflowHandler) workflowID(c *gin.Context) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param("workflowID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidWorkflowId, "workflowID must be a UUID", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidWorkflowId, "workflowID must be a UUID", http.StatusBadRequest))
 		return uuid.Nil, false
 	}
 	return id, true
@@ -42,7 +32,7 @@ func (h *WorkflowHandler) workflowID(c *gin.Context) (uuid.UUID, bool) {
 func (h *WorkflowHandler) runID(c *gin.Context) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param("runID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRunId, "runID must be a UUID", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRunId, "runID must be a UUID", http.StatusBadRequest))
 		return uuid.Nil, false
 	}
 	return id, true
@@ -62,13 +52,13 @@ func (h *WorkflowHandler) List(c *gin.Context) {
 func (h *WorkflowHandler) Create(c *gin.Context) {
 	l := logic.NewWorkflowLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var in contract.DefinitionRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid workflow definition", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid workflow definition", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Create(uid, toDefinitionInput(in))
@@ -97,7 +87,7 @@ func (h *WorkflowHandler) Get(c *gin.Context) {
 func (h *WorkflowHandler) Update(c *gin.Context) {
 	l := logic.NewWorkflowLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -107,7 +97,7 @@ func (h *WorkflowHandler) Update(c *gin.Context) {
 	}
 	var in contract.DefinitionRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid workflow definition", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid workflow definition", http.StatusBadRequest))
 		return
 	}
 	item, err := l.Update(id, uid, toDefinitionInput(in))
@@ -146,7 +136,7 @@ func (h *WorkflowHandler) Test(c *gin.Context) {
 	}
 	var req contract.TestRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "context must be a JSON object", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "context must be a JSON object", http.StatusBadRequest))
 		return
 	}
 	commonhttp.OK(c, http.StatusOK, newTestResponse(l.EvaluateTest(item, req.Context)))

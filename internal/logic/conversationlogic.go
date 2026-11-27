@@ -308,7 +308,7 @@ func (l *ConversationLogic) Assign(actorID, id uuid.UUID, in contract.Conversati
 	if err := l.audit(l.ctx, tx, tenantID, actorID, id, eventType, payload, req); err != nil {
 		return contract.ConversationAssignResult{}, apperrors.Wrap(apperrors.CodeAuditWriteFailed, "could not record assignment audit", http.StatusInternalServerError, err)
 	}
-	return contract.ConversationAssignResult{ConversationID: id, AgentID: in.AgentID, Assignment: assignment}, nil
+	return contract.ConversationAssignResult{ConversationID: id, AgentID: in.AgentID, Assignment: model.ToAPIConversationAssignment(assignment)}, nil
 }
 
 func (l *ConversationLogic) Unassign(actorID, id uuid.UUID, req contract.ConversationRequestInfo) error {
@@ -407,7 +407,7 @@ func (l *ConversationLogic) SendMessage(actorID, id uuid.UUID, in contract.Conve
 			return contract.ConversationSendMessageResult{}, apperrors.Wrap(apperrors.CodeDatabase, "could not check message idempotency", http.StatusInternalServerError, err)
 		}
 		if existing != nil {
-			return contract.ConversationSendMessageResult{Message: *existing, Idempotent: true}, nil
+			return contract.ConversationSendMessageResult{Message: model.ToAPIMessage(*existing), Idempotent: true}, nil
 		}
 	}
 	next, err := l.repo.NextMessageSequence(l.ctx, tx, tenantID, id)
@@ -447,7 +447,7 @@ func (l *ConversationLogic) SendMessage(actorID, id uuid.UUID, in contract.Conve
 	}); err != nil {
 		return contract.ConversationSendMessageResult{}, apperrors.Wrap(apperrors.CodeOutboxWriteFailed, "could not queue message event", http.StatusInternalServerError, err)
 	}
-	return contract.ConversationSendMessageResult{Message: msg}, nil
+	return contract.ConversationSendMessageResult{Message: model.ToAPIMessage(msg)}, nil
 }
 
 func (l *ConversationLogic) ListMessages(id uuid.UUID, after int64, limit int) (contract.ConversationMessagePage, error) {
@@ -472,7 +472,7 @@ func (l *ConversationLogic) ListMessages(id uuid.UUID, after int64, limit int) (
 	if len(items) > 0 {
 		next = items[len(items)-1].SequenceNo
 	}
-	return contract.ConversationMessagePage{Items: items, NextAfterSequence: next, HasMore: len(items) == limit}, nil
+	return contract.ConversationMessagePage{Items: model.ToAPIMessages(items), NextAfterSequence: next, HasMore: len(items) == limit}, nil
 }
 
 func (l *ConversationLogic) ListEvents(id uuid.UUID, limit int) ([]model.ConversationEventModel, error) {

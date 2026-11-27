@@ -4,30 +4,42 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
 
-// TestHandlersRegisteredInRouter 保证 handlers 中每个 handler 都在 newRouter 中被直接引用。
+// TestHandlersRegisteredInRouter 保证 handlers 中每个 handler 都在某个路由注册文件中被引用。
 // 新增 handler 只登记装配却忘记注册路由时，这里会失败。
 func TestHandlersRegisteredInRouter(t *testing.T) {
-	file, err := parser.ParseFile(token.NewFileSet(), "routes.go", nil, 0)
-	if err != nil {
-		t.Fatalf("parse routes.go: %v", err)
+	files, err := filepath.Glob("routes*.go")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("find route files: %v", err)
 	}
 
 	referenced := make(map[string]bool)
-	ast.Inspect(file, func(node ast.Node) bool {
-		sel, ok := node.(*ast.SelectorExpr)
-		if !ok {
+	for _, name := range files {
+		file, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		if err != nil {
+			t.Fatalf("parse %s: %v", name, err)
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			sel, ok := node.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			// newRouter uses a.Handler; the per-module helpers use d.a.Handler.
+			if root, ok := sel.X.(*ast.Ident); ok && root.Name == "a" {
+				referenced[sel.Sel.Name] = true
+			}
+			if nested, ok := sel.X.(*ast.SelectorExpr); ok {
+				if owner, ok := nested.X.(*ast.Ident); ok && owner.Name == "d" && nested.Sel.Name == "a" {
+					referenced[sel.Sel.Name] = true
+				}
+			}
 			return true
-		}
-		root, ok := sel.X.(*ast.Ident)
-		if ok && root.Name == "a" {
-			referenced[sel.Sel.Name] = true
-		}
-		return true
-	})
+		})
+	}
 
 	svc, err := parser.ParseFile(token.NewFileSet(), "app.go", nil, 0)
 	if err != nil {

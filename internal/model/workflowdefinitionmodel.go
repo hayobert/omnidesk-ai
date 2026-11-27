@@ -26,7 +26,7 @@ type WorkflowDefinitionModel struct {
 
 func (WorkflowDefinitionModel) TableName() string { return "workflow_definitions" }
 
-// WorkflowDefinitionModelColumns 定义 WorkflowDefinitionModel 的列名，避免手写字符串。
+// WorkflowDefinitionModelCol 定义 WorkflowDefinitionModel 的列名，避免手写字符串。
 var WorkflowDefinitionModelCol = struct {
 	ID          string
 	TenantID    string

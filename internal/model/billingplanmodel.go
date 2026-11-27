@@ -25,7 +25,7 @@ type BillingPlanModel struct {
 
 func (BillingPlanModel) TableName() string { return "billing_plans" }
 
-// BillingPlanModelColumns 定义 BillingPlanModel 的列名，避免手写字符串。
+// BillingPlanModelCol 定义 BillingPlanModel 的列名，避免手写字符串。
 var BillingPlanModelCol = struct {
 	ID              string
 	Code            string

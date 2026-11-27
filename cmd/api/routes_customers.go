@@ -1,0 +1,68 @@
+package main
+
+import (
+	"github.com/hayobert/omnidesk-ai/internal/common/middleware"
+)
+
+func (d routeDeps) registerCustomers() {
+	customerRoutes := d.api.Group("/customers")
+	customerRoutes.Use(d.auth, middleware.Tenant(d.db))
+	customerRoutes.GET("", d.require("customers.read"), d.a.customerHandler.List)
+	customerRoutes.POST("", d.require("customers.manage"), d.a.customerHandler.Create)
+	customerRoutes.GET("/:id", d.require("customers.read"), d.a.customerHandler.Get)
+	customerRoutes.PUT("/:id", d.require("customers.manage"), d.a.customerHandler.Update)
+	customerRoutes.DELETE("/:id", d.require("customers.manage"), d.a.customerHandler.Delete)
+	customerRoutes.GET("/:id/contacts", d.require("customers.read"), d.a.customerHandler.ListContacts)
+	customerRoutes.POST("/:id/contacts", d.require("customers.manage"), d.a.customerHandler.CreateContact)
+	customerRoutes.PUT("/:id/contacts/:contactID", d.require("customers.manage"), d.a.customerHandler.UpdateContact)
+	customerRoutes.PUT("/:id/contacts/:contactID/primary", d.require("customers.manage"), d.a.customerHandler.SetPrimaryContact)
+	customerRoutes.DELETE("/:id/contacts/:contactID", d.require("customers.manage"), d.a.customerHandler.DeleteContact)
+	customerRoutes.GET("/:id/identities", d.require("customers.read"), d.a.customerHandler.ListIdentities)
+	customerRoutes.POST("/:id/identities", d.require("customers.manage"), d.a.customerHandler.AttachIdentity)
+	customerRoutes.DELETE("/:id/identities/:identityID", d.require("customers.manage"), d.a.customerHandler.DetachIdentity)
+	customerRoutes.GET("/:id/tags", d.require("customers.read"), d.a.customerHandler.ListCustomerTags)
+	customerRoutes.POST("/:id/tags", d.require("customers.manage"), d.a.customerHandler.AttachCustomerTags)
+	customerRoutes.DELETE("/:id/tags/:tagID", d.require("customers.manage"), d.a.customerHandler.DetachCustomerTag)
+	customerRoutes.GET("/:id/notes", d.require("customers.read"), d.a.customerHandler.ListNotes)
+	customerRoutes.POST("/:id/notes", d.require("customers.manage"), d.a.customerHandler.CreateNote)
+	customerRoutes.PUT("/:id/notes/:noteID", d.require("customers.manage"), d.a.customerHandler.UpdateNote)
+	customerRoutes.DELETE("/:id/notes/:noteID", d.require("customers.manage"), d.a.customerHandler.DeleteNote)
+	customerRoutes.GET("/:id/timeline", d.require("customers.read"), d.a.crmHandler.Timeline)
+	customerRoutes.GET("/:id/attributes", d.require("customers.read"), d.a.crmHandler.ListAttributes)
+	customerRoutes.PUT("/:id/attributes/:key", d.require("customers.manage"), d.a.crmHandler.UpsertAttribute)
+	customerRoutes.DELETE("/:id/attributes/:key", d.require("customers.manage"), d.a.crmHandler.DeleteAttribute)
+	customerRoutes.PUT("/:id/lifecycle", d.require("crm.lifecycle.manage"), d.a.crmHandler.UpdateLifecycle)
+	customerRoutes.PUT("/:id/owner", d.require("customers.manage"), d.a.crmHandler.AssignCustomerOwner)
+	customerRoutes.GET("/:id/followups", d.require("customers.read"), d.a.crmHandler.ListCustomerFollowups)
+	customerRoutes.POST("/:id/followups", d.require("crm.followups.manage"), d.a.crmHandler.CreateCustomerFollowup)
+
+	// 客户运营与高级 CRM：按租户上下文 + RBAC 隔离。
+	crmRoutes := d.api.Group("/crm")
+	crmRoutes.Use(d.auth, middleware.Tenant(d.db))
+	crmRoutes.GET("/overview", d.require("crm.analytics.read"), d.a.crmHandler.OperationsOverview)
+	crmRoutes.GET("/segments", d.require("customers.read"), d.a.crmHandler.ListSegments)
+	crmRoutes.POST("/segments", d.require("crm.segments.manage"), d.a.crmHandler.CreateSegment)
+	crmRoutes.GET("/segments/:segmentID/customers", d.require("customers.read"), d.a.crmHandler.SegmentCustomers)
+	crmRoutes.POST("/segments/:segmentID/members", d.require("crm.segments.manage"), d.a.crmHandler.AddSegmentMembers)
+	crmRoutes.POST("/segments/:segmentID/members/remove", d.require("crm.segments.manage"), d.a.crmHandler.RemoveSegmentMembers)
+	crmRoutes.DELETE("/segments/:segmentID", d.require("crm.segments.manage"), d.a.crmHandler.DeleteSegment)
+	crmRoutes.GET("/followups", d.require("customers.read"), d.a.crmHandler.ListFollowups)
+	crmRoutes.POST("/followups", d.require("crm.followups.manage"), d.a.crmHandler.CreateFollowup)
+	crmRoutes.PUT("/followups/:followupID/status", d.require("crm.followups.manage"), d.a.crmHandler.UpdateFollowupStatus)
+
+	tagRoutes := d.api.Group("/customer-tags")
+	tagRoutes.Use(d.auth, middleware.Tenant(d.db))
+	tagRoutes.GET("", d.require("customers.read"), d.a.customerHandler.ListTags)
+	tagRoutes.POST("", d.require("customers.manage"), d.a.customerHandler.CreateTag)
+	tagRoutes.GET("/:tagID", d.require("customers.read"), d.a.customerHandler.GetTag)
+	tagRoutes.PUT("/:tagID", d.require("customers.manage"), d.a.customerHandler.UpdateTag)
+	tagRoutes.DELETE("/:tagID", d.require("customers.manage"), d.a.customerHandler.DeleteTag)
+
+	contactLookupRoutes := d.api.Group("/customer-contacts")
+	contactLookupRoutes.Use(d.auth, middleware.Tenant(d.db))
+	contactLookupRoutes.GET("/lookup", d.require("customers.read"), d.a.customerHandler.LookupContacts)
+
+	identityLookupRoutes := d.api.Group("/customer-identities")
+	identityLookupRoutes.Use(d.auth, middleware.Tenant(d.db))
+	identityLookupRoutes.GET("/resolve", d.require("customers.read"), d.a.customerHandler.ResolveCustomerIdentity)
+}

@@ -22,7 +22,7 @@ func NewCRMHandler() *CRMHandler { return &CRMHandler{} }
 func (h *CRMHandler) customerIDParam(c *gin.Context, message string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidCustomerId, message, http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidCustomerId, message, http.StatusBadRequest, err))
 		return uuid.Nil, false
 	}
 	return id, true
@@ -61,7 +61,7 @@ func (h *CRMHandler) ListAttributes(c *gin.Context) {
 func (h *CRMHandler) UpsertAttribute(c *gin.Context) {
 	l := logic.NewCRMLogic(c.Request.Context())
 
-	uid, ok := commonhttp.ContextUUID(c, "auth_user_id", apperrors.CodeUnauthorized, "invalid user context")
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -71,7 +71,7 @@ func (h *CRMHandler) UpsertAttribute(c *gin.Context) {
 	}
 	var in contract.AttributeRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "value must be valid JSON", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "value must be valid JSON", http.StatusBadRequest, err))
 		return
 	}
 	item, err := l.UpsertAttribute(&uid, id, c.Param("key"), contract.CRMAttributeInput{Value: in.Value})
@@ -110,13 +110,13 @@ func (h *CRMHandler) ListSegments(c *gin.Context) {
 func (h *CRMHandler) CreateSegment(c *gin.Context) {
 	l := logic.NewCRMLogic(c.Request.Context())
 
-	uid, ok := commonhttp.ContextUUID(c, "auth_user_id", apperrors.CodeUnauthorized, "invalid user context")
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var in contract.SegmentInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid segment configuration", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid segment configuration", http.StatusBadRequest, err))
 		return
 	}
 	item, err := l.CreateSegment(&uid, contract.CRMSegmentInput{
@@ -140,7 +140,7 @@ func (h *CRMHandler) CreateSegment(c *gin.Context) {
 func (h *CRMHandler) segmentIDParam(c *gin.Context) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param("segmentID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidId, "segment id is invalid", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidId, "segment id is invalid", http.StatusBadRequest, err))
 		return uuid.Nil, false
 	}
 	return id, true
@@ -181,20 +181,20 @@ func (h *CRMHandler) setSegmentMembers(c *gin.Context, included bool) {
 	if !ok {
 		return
 	}
-	uid, ok := commonhttp.ContextUUID(c, "auth_user_id", apperrors.CodeUnauthorized, "invalid user context")
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var in contract.SegmentMembersRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid segment members", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid segment members", http.StatusBadRequest, err))
 		return
 	}
 	customerIDs := make([]uuid.UUID, 0, len(in.CustomerIDs))
 	for _, raw := range in.CustomerIDs {
 		id, err := uuid.Parse(strings.TrimSpace(raw))
 		if err != nil {
-			apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "customer_ids must contain UUIDs", http.StatusBadRequest, err))
+			apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "customer_ids must contain UUIDs", http.StatusBadRequest, err))
 			return
 		}
 		customerIDs = append(customerIDs, id)
@@ -217,14 +217,14 @@ func (h *CRMHandler) ListFollowups(c *gin.Context) {
 	l := logic.NewCRMLogic(c.Request.Context())
 
 	if status := c.Query("status"); status != "" && status != "open" && status != "in_progress" && status != "completed" && status != "cancelled" {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidStatus, "invalid follow-up status", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidStatus, "invalid follow-up status", http.StatusBadRequest))
 		return
 	}
 	var assignee *uuid.UUID
 	if raw := c.Query("assigned_user_id"); raw != "" {
 		id, err := uuid.Parse(raw)
 		if err != nil {
-			apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidAssignee, "assigned_user_id must be a UUID", http.StatusBadRequest, err))
+			apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidAssignee, "assigned_user_id must be a UUID", http.StatusBadRequest, err))
 			return
 		}
 		assignee = &id
@@ -246,7 +246,7 @@ func (h *CRMHandler) CreateFollowup(c *gin.Context) {
 func (h *CRMHandler) CreateCustomerFollowup(c *gin.Context) {
 	customerID, err := uuid.Parse(c.Param("id"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidCustomerId, "customer id is invalid", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidCustomerId, "customer id is invalid", http.StatusBadRequest, err))
 		return
 	}
 	h.createFollowup(c, &customerID)
@@ -255,13 +255,13 @@ func (h *CRMHandler) CreateCustomerFollowup(c *gin.Context) {
 func (h *CRMHandler) createFollowup(c *gin.Context, customerIDFromPath *uuid.UUID) {
 	l := logic.NewCRMLogic(c.Request.Context())
 
-	uid, ok := commonhttp.ContextUUID(c, "auth_user_id", apperrors.CodeUnauthorized, "invalid user context")
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var in contract.FollowupInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid follow-up", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid follow-up", http.StatusBadRequest, err))
 		return
 	}
 	item, err := l.CreateFollowup(&uid, customerIDFromPath, contract.CRMFollowupInput{
@@ -284,12 +284,12 @@ func (h *CRMHandler) UpdateFollowupStatus(c *gin.Context) {
 
 	id, err := uuid.Parse(c.Param("followupID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidId, "follow-up id is invalid", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidId, "follow-up id is invalid", http.StatusBadRequest, err))
 		return
 	}
 	var in contract.FollowupStatusRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "status is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "status is required", http.StatusBadRequest, err))
 		return
 	}
 	if err := l.UpdateFollowupStatus(id, contract.CRMFollowupStatusInput{Status: in.Status}); err != nil {
@@ -302,7 +302,7 @@ func (h *CRMHandler) UpdateFollowupStatus(c *gin.Context) {
 func (h *CRMHandler) UpdateLifecycle(c *gin.Context) {
 	l := logic.NewCRMLogic(c.Request.Context())
 
-	uid, ok := commonhttp.ContextUUID(c, "auth_user_id", apperrors.CodeUnauthorized, "invalid user context")
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -312,7 +312,7 @@ func (h *CRMHandler) UpdateLifecycle(c *gin.Context) {
 	}
 	var in contract.LifecycleRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "stage is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "stage is required", http.StatusBadRequest, err))
 		return
 	}
 	current, result, err := l.UpdateLifecycle(&uid, id, contract.CRMLifecycleInput{Stage: in.Stage, Reason: in.Reason})
@@ -362,7 +362,7 @@ func (h *CRMHandler) AssignCustomerOwner(c *gin.Context) {
 	}
 	var in contract.OwnerRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid owner assignment", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid owner assignment", http.StatusBadRequest, err))
 		return
 	}
 	owner, err := l.AssignCustomerOwner(id, contract.CRMOwnerInput{OwnerUserID: in.OwnerUserID})
@@ -373,14 +373,10 @@ func (h *CRMHandler) AssignCustomerOwner(c *gin.Context) {
 	commonhttp.OK(c, http.StatusOK, contract.OwnerResultResponse{CustomerID: id, OwnerUserID: owner})
 }
 
-// crmUserIDKey 与 auth.ContextUserID / tenant.ContextTenantIDKey 的取值保持一致，
-// 避免在 handler 层引入旧业务包。
-const crmUserIDKey = "auth_user_id"
-
 func newSegmentResponses(rows []contract.CRMSegmentView) []contract.SegmentResponse {
 	out := make([]contract.SegmentResponse, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, contract.SegmentResponse{CustomerSegmentModel: row.Segment, CustomerCount: row.CustomerCount})
+		out = append(out, contract.SegmentResponse{APICustomerSegment: row.Segment, CustomerCount: row.CustomerCount})
 	}
 	return out
 }

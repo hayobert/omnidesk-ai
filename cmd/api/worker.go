@@ -59,12 +59,17 @@ func startWorkerMetrics(ctx context.Context, a *App) {
 	if a.Config.WorkflowWorkerEnabled {
 		states["workflow"] = 1
 	}
-	setWorkerUp := func(value float64) {
-		for name := range states {
-			l.SetGauge("omnidesk_worker_up", fmt.Sprintf("worker=%q", name), value)
+	publishWorkerUp := func(value float64) {
+		for name, configured := range states {
+			// A worker disabled by configuration must never report as up.
+			state := value
+			if value == 1 {
+				state = configured
+			}
+			l.SetGauge("omnidesk_worker_up", fmt.Sprintf("worker=%q", name), state)
 		}
 	}
-	setWorkerUp(1)
+	publishWorkerUp(1)
 
 	count := func(table, where string, args ...any) float64 {
 		var n int64
@@ -97,7 +102,7 @@ func startWorkerMetrics(ctx context.Context, a *App) {
 	for {
 		select {
 		case <-ctx.Done():
-			setWorkerUp(0)
+			publishWorkerUp(0)
 			return
 		case <-ticker.C:
 			updateBacklog()

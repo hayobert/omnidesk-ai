@@ -20,7 +20,7 @@ type TicketCommentModel struct {
 
 func (TicketCommentModel) TableName() string { return "ticket_comments" }
 
-// TicketCommentModelColumns 定义 TicketCommentModel 的列名，避免手写字符串。
+// TicketCommentModelCol 定义 TicketCommentModel 的列名，避免手写字符串。
 var TicketCommentModelCol = struct {
 	ID         string
 	TenantID   string

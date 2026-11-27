@@ -18,7 +18,7 @@ type CustomerIdentityModel struct {
 
 func (CustomerIdentityModel) TableName() string { return "customer_identities" }
 
-// CustomerIdentityModelColumns 定义 CustomerIdentityModel 的列名，避免手写字符串。
+// CustomerIdentityModelCol 定义 CustomerIdentityModel 的列名，避免手写字符串。
 var CustomerIdentityModelCol = struct {
 	ID         string
 	TenantID   string

@@ -26,7 +26,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	ua, ip := requestMeta(c)
@@ -52,7 +52,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	ua, ip := requestMeta(c)
@@ -73,7 +73,7 @@ func (h *AuthHandler) Refresh(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.RefreshRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "refresh_token is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "refresh_token is required", http.StatusBadRequest))
 		return
 	}
 	ua, ip := requestMeta(c)
@@ -93,7 +93,7 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.LogoutRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "refresh_token is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "refresh_token is required", http.StatusBadRequest))
 		return
 	}
 	if err := l.Logout(req.RefreshToken); err != nil {
@@ -106,9 +106,8 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 func (h *AuthHandler) Me(c *gin.Context) {
 	l := logic.NewAuthLogic(c.Request.Context())
 
-	userID, errUser := uuid.Parse(c.GetString(tenant.ContextUserIDKey))
-	if errUser != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeUnauthorized, "invalid identity context", http.StatusUnauthorized))
+	userID, ok := commonhttp.CurrentUserID(c)
+	if !ok {
 		return
 	}
 	user, tenantView, err := l.Me(userID)
@@ -158,12 +157,12 @@ func (h *AuthHandler) SwitchTenant(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.SwitchTenantRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	tenantID, err := uuid.Parse(strings.TrimSpace(req.TenantID))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidTenant, "invalid tenant ID", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidTenant, "invalid tenant ID", http.StatusBadRequest))
 		return
 	}
 	ua, ip := requestMeta(c)
@@ -180,7 +179,7 @@ func (h *AuthHandler) SwitchTenant(c *gin.Context) {
 func requestAccountID(c *gin.Context) (uuid.UUID, error) {
 	accountID, err := uuid.Parse(c.GetString(tenant.ContextAccountIDKey))
 	if err != nil || accountID == uuid.Nil {
-		return uuid.Nil, apperrors.New(apperrors.CodeUnauthorized, "invalid identity context", http.StatusUnauthorized)
+		return uuid.Nil, apperrors.NewPublic(apperrors.CodeUnauthorized, "invalid identity context", http.StatusUnauthorized)
 	}
 	return accountID, nil
 }
@@ -196,7 +195,7 @@ func (h *AuthHandler) UpdateProfile(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.ProfileUpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest))
 		return
 	}
 	if err := l.UpdateProfile(contract.AuthProfileUpdateInput{
@@ -221,7 +220,7 @@ func (h *AuthHandler) ChangePassword(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.PasswordChangeRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "current_password and new_password are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "current_password and new_password are required", http.StatusBadRequest))
 		return
 	}
 	if err := l.ChangePassword(contract.AuthPasswordChangeInput{
@@ -241,7 +240,7 @@ func (h *AuthHandler) RenameWorkspace(c *gin.Context) {
 	limitJSONBody(c)
 	var req contract.WorkspaceRenameRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "name is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "name is required", http.StatusBadRequest))
 		return
 	}
 	tenantView, err := l.RenameWorkspace(req.Name)

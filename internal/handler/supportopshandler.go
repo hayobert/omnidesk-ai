@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
 	commonhttp "github.com/hayobert/omnidesk-ai/internal/common/http"
-	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
 )
@@ -20,19 +19,10 @@ type SupportOpsHandler struct{}
 // NewSupportOpsHandler 构造 supportops 模块的 SupportOpsHandler。
 func NewSupportOpsHandler() *SupportOpsHandler { return &SupportOpsHandler{} }
 
-// currentUserID 解析当前用户 ID，失败时直接写入统一错误响应。
-func (h *SupportOpsHandler) currentUserID(c *gin.Context) (uuid.UUID, bool) {
-	uid, ok := commonhttp.ContextUUID(c, tenant.ContextUserIDKey, apperrors.CodeInvalidIdentity, "user identity is invalid")
-	if !ok {
-		return uuid.Nil, false
-	}
-	return uid, true
-}
-
 func (h *SupportOpsHandler) idParam(c *gin.Context, key string) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param(key))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidId, "invalid "+key, http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidId, "invalid "+key, http.StatusBadRequest, err))
 		return uuid.Nil, false
 	}
 	return id, true
@@ -41,7 +31,7 @@ func (h *SupportOpsHandler) idParam(c *gin.Context, key string) (uuid.UUID, bool
 func (h *SupportOpsHandler) GetPresence(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -56,13 +46,13 @@ func (h *SupportOpsHandler) GetPresence(c *gin.Context) {
 func (h *SupportOpsHandler) UpdatePresence(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var req contract.PresenceRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "status is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "status is required", http.StatusBadRequest, err))
 		return
 	}
 	out, err := l.UpdatePresence(uid, contract.SupportOpsPresenceUpdate{Status: req.Status, MaxConcurrent: req.MaxConcurrent})
@@ -100,7 +90,7 @@ func (h *SupportOpsHandler) CreateTeam(c *gin.Context) {
 
 	var req contract.TeamRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "team name is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "team name is required", http.StatusBadRequest, err))
 		return
 	}
 	out, err := l.CreateTeam(req.Name, req.Description)
@@ -120,7 +110,7 @@ func (h *SupportOpsHandler) UpdateTeam(c *gin.Context) {
 	}
 	var req contract.TeamRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "team name is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "team name is required", http.StatusBadRequest, err))
 		return
 	}
 	if err := l.UpdateTeam(id, req.Name, req.Description); err != nil {
@@ -168,7 +158,7 @@ func (h *SupportOpsHandler) AddTeamMember(c *gin.Context) {
 	}
 	var req contract.MemberRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidUser, "user_id is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidUser, "user_id is required", http.StatusBadRequest, err))
 		return
 	}
 	if err := l.AddTeamMember(teamID, contract.SupportOpsMemberInput{UserID: req.UserID}); err != nil {
@@ -215,7 +205,7 @@ func (h *SupportOpsHandler) ListNotes(c *gin.Context) {
 func (h *SupportOpsHandler) CreateNote(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -225,7 +215,7 @@ func (h *SupportOpsHandler) CreateNote(c *gin.Context) {
 	}
 	var req contract.NoteRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidNote, "note body is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidNote, "note body is required", http.StatusBadRequest, err))
 		return
 	}
 	out, err := l.CreateNote(uid, convID, contract.SupportOpsNoteInput{Body: req.Body})
@@ -239,7 +229,7 @@ func (h *SupportOpsHandler) CreateNote(c *gin.Context) {
 func (h *SupportOpsHandler) ListQuickReplies(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -254,13 +244,13 @@ func (h *SupportOpsHandler) ListQuickReplies(c *gin.Context) {
 func (h *SupportOpsHandler) CreateQuickReply(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var req contract.QuickReplyRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "title and content are required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "title and content are required", http.StatusBadRequest, err))
 		return
 	}
 	out, err := l.CreateQuickReply(uid, contract.SupportOpsQuickReplyInput{Shortcut: req.Shortcut, Title: req.Title, Content: req.Content, Visibility: req.Visibility})
@@ -274,7 +264,7 @@ func (h *SupportOpsHandler) CreateQuickReply(c *gin.Context) {
 func (h *SupportOpsHandler) UpdateQuickReply(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -284,7 +274,7 @@ func (h *SupportOpsHandler) UpdateQuickReply(c *gin.Context) {
 	}
 	var req contract.QuickReplyRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "title and content are required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "title and content are required", http.StatusBadRequest, err))
 		return
 	}
 	err := l.UpdateQuickReply(uid, id, contract.SupportOpsQuickReplyInput{Shortcut: req.Shortcut, Title: req.Title, Content: req.Content, Visibility: req.Visibility})
@@ -298,7 +288,7 @@ func (h *SupportOpsHandler) UpdateQuickReply(c *gin.Context) {
 func (h *SupportOpsHandler) DeleteQuickReply(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -329,7 +319,7 @@ func (h *SupportOpsHandler) CreateSLAPolicy(c *gin.Context) {
 
 	var req contract.SlaRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "name is required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "name is required", http.StatusBadRequest, err))
 		return
 	}
 	out, err := l.CreateSLA(contract.SupportOpsSLAInput{Name: req.Name, FirstResponseSeconds: req.FirstResponseSeconds, ResolutionSeconds: req.ResolutionSeconds, Enabled: req.Enabled, IsDefault: req.IsDefault})
@@ -349,7 +339,7 @@ func (h *SupportOpsHandler) UpdateSLAPolicy(c *gin.Context) {
 	}
 	var req contract.SlaRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid SLA policy", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid SLA policy", http.StatusBadRequest, err))
 		return
 	}
 	err := l.UpdateSLA(id, contract.SupportOpsSLAInput{Name: req.Name, FirstResponseSeconds: req.FirstResponseSeconds, ResolutionSeconds: req.ResolutionSeconds, Enabled: req.Enabled, IsDefault: req.IsDefault})
@@ -388,7 +378,7 @@ func (h *SupportOpsHandler) Overview(c *gin.Context) {
 func (h *SupportOpsHandler) ClaimConversation(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	actorID, ok := h.currentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -407,7 +397,7 @@ func (h *SupportOpsHandler) ClaimConversation(c *gin.Context) {
 func (h *SupportOpsHandler) AutoAssign(c *gin.Context) {
 	l := logic.NewSupportOpsLogic(c.Request.Context())
 
-	actorID, ok := h.currentUserID(c)
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -417,7 +407,7 @@ func (h *SupportOpsHandler) AutoAssign(c *gin.Context) {
 	}
 	var req contract.AutoAssignRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid auto assignment request", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid auto assignment request", http.StatusBadRequest, err))
 		return
 	}
 	result, err := l.AutoAssign(actorID, convID, req.TeamID)
@@ -427,9 +417,6 @@ func (h *SupportOpsHandler) AutoAssign(c *gin.Context) {
 	}
 	commonhttp.OK(c, http.StatusOK, newAssignmentResponse(result))
 }
-
-// supportopsUserIDKey 与 auth.ContextUserID 的取值保持一致，避免 handler 层引入旧业务包。
-const supportopsUserIDKey = "auth_user_id"
 
 func newPresenceResponse(view contract.SupportOpsPresence) contract.PresenceResponse {
 	return contract.PresenceResponse{Status: view.Status, MaxConcurrent: view.MaxConcurrent, LastSeenAt: view.LastSeenAt}

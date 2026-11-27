@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
 	commonhttp "github.com/hayobert/omnidesk-ai/internal/common/http"
-	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
 )
@@ -18,15 +17,6 @@ type QualityHandler struct{}
 
 // NewQualityHandler 构造 quality 模块的 QualityHandler。
 func NewQualityHandler() *QualityHandler { return &QualityHandler{} }
-
-// currentUserID 解析当前用户 ID，失败时直接写入统一错误响应。
-func (h *QualityHandler) currentUserID(c *gin.Context) (uuid.UUID, bool) {
-	uid, ok := commonhttp.ContextUUID(c, tenant.ContextUserIDKey, apperrors.CodeInvalidIdentity, "user identity is invalid")
-	if !ok {
-		return uuid.Nil, false
-	}
-	return uid, true
-}
 
 func (h *QualityHandler) ListScorecards(c *gin.Context) {
 	l := logic.NewQualityLogic(c.Request.Context())
@@ -42,13 +32,13 @@ func (h *QualityHandler) ListScorecards(c *gin.Context) {
 func (h *QualityHandler) CreateScorecard(c *gin.Context) {
 	l := logic.NewQualityLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var in contract.ScorecardInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidScorecard, "scorecard name and 1-20 criteria are required", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidScorecard, "scorecard name and 1-20 criteria are required", http.StatusBadRequest, err))
 		return
 	}
 	criteria := make([]contract.QualityCriterionInput, 0, len(in.Criteria))
@@ -88,13 +78,13 @@ func (h *QualityHandler) ListReviews(c *gin.Context) {
 func (h *QualityHandler) EvaluateConversation(c *gin.Context) {
 	l := logic.NewQualityLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	conversationID, err := uuid.Parse(c.Param("conversationID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidConversationId, "conversationID must be a UUID", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidConversationId, "conversationID must be a UUID", http.StatusBadRequest, err))
 		return
 	}
 	result, err := l.EvaluateConversation(uid, conversationID)
@@ -110,12 +100,12 @@ func (h *QualityHandler) UpdateFlag(c *gin.Context) {
 
 	id, err := uuid.Parse(c.Param("flagID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidFlagId, "flagID must be a UUID", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidFlagId, "flagID must be a UUID", http.StatusBadRequest, err))
 		return
 	}
 	var in contract.FlagRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "status must be open, resolved or dismissed", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "status must be open, resolved or dismissed", http.StatusBadRequest, err))
 		return
 	}
 	if err := l.UpdateFlag(id, contract.QualityFlagUpdate{Status: in.Status, ResolutionNote: in.ResolutionNote}); err != nil {
@@ -130,7 +120,7 @@ func (h *QualityHandler) ReviewDetail(c *gin.Context) {
 
 	id, err := uuid.Parse(c.Param("reviewID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidReviewId, "reviewID must be a UUID", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidReviewId, "reviewID must be a UUID", http.StatusBadRequest, err))
 		return
 	}
 	review, err := l.ReviewDetail(id)
@@ -140,9 +130,6 @@ func (h *QualityHandler) ReviewDetail(c *gin.Context) {
 	}
 	commonhttp.OK(c, http.StatusOK, review)
 }
-
-// qualityUserIDKey 与 auth.ContextUserID 的取值保持一致，避免 handler 层引入旧业务包。
-const qualityUserIDKey = "auth_user_id"
 
 func newScorecardResultResponse(view contract.QualityScorecardResult) contract.ScorecardResultResponse {
 	return contract.ScorecardResultResponse{ID: view.ID, Name: view.Name}

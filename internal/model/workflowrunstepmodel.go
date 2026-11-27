@@ -24,7 +24,7 @@ type WorkflowRunStepModel struct {
 
 func (WorkflowRunStepModel) TableName() string { return "workflow_run_steps" }
 
-// WorkflowRunStepModelColumns 定义 WorkflowRunStepModel 的列名，避免手写字符串。
+// WorkflowRunStepModelCol 定义 WorkflowRunStepModel 的列名，避免手写字符串。
 var WorkflowRunStepModelCol = struct {
 	ID            string
 	TenantID      string

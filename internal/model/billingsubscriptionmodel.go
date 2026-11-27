@@ -24,7 +24,7 @@ type BillingSubscriptionModel struct {
 
 func (BillingSubscriptionModel) TableName() string { return "billing_subscriptions" }
 
-// BillingSubscriptionModelColumns 定义 BillingSubscriptionModel 的列名，避免手写字符串。
+// BillingSubscriptionModelCol 定义 BillingSubscriptionModel 的列名，避免手写字符串。
 var BillingSubscriptionModelCol = struct {
 	ID                     string
 	TenantID               string

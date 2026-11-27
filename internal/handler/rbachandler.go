@@ -11,6 +11,7 @@ import (
 	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
+	"github.com/hayobert/omnidesk-ai/internal/model"
 	"gorm.io/gorm"
 )
 
@@ -47,7 +48,7 @@ func (h *RBACHandler) ListPermissions(c *gin.Context) {
 func (h *RBACHandler) MyPermissions(c *gin.Context) {
 	l := logic.NewRBACLogic(c.Request.Context())
 
-	userID, ok := commonhttp.CurrentUserID(c, apperrors.CodeUnauthorized, "invalid user context")
+	userID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -62,13 +63,13 @@ func (h *RBACHandler) MyPermissions(c *gin.Context) {
 func (h *RBACHandler) CreateRole(c *gin.Context) {
 	l := logic.NewRBACLogic(c.Request.Context())
 
-	actorID, ok := commonhttp.CurrentUserID(c, apperrors.CodeUnauthorized, "invalid user context")
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var req contract.CreateRoleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "code and name are required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "code and name are required", http.StatusBadRequest))
 		return
 	}
 	role, err := l.CreateRole(actorID, req.Code, req.Name, req.Description, commonhttp.AuditRequest(c))
@@ -82,7 +83,7 @@ func (h *RBACHandler) CreateRole(c *gin.Context) {
 func (h *RBACHandler) UpdateRole(c *gin.Context) {
 	l := logic.NewRBACLogic(c.Request.Context())
 
-	actorID, ok := commonhttp.CurrentUserID(c, apperrors.CodeUnauthorized, "invalid user context")
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -92,7 +93,7 @@ func (h *RBACHandler) UpdateRole(c *gin.Context) {
 	}
 	var req contract.UpdateRoleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "name is required", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "name is required", http.StatusBadRequest))
 		return
 	}
 	role, err := l.UpdateRole(actorID, roleID, req.Name, req.Description, commonhttp.AuditRequest(c))
@@ -115,13 +116,13 @@ func (h *RBACHandler) GetRolePermissions(c *gin.Context) {
 		apperrors.AbortWithError(c, err)
 		return
 	}
-	commonhttp.OK(c, http.StatusOK, contract.RolePermissionsResponse{Role: role, PermissionCodes: codes})
+	commonhttp.OK(c, http.StatusOK, contract.RolePermissionsResponse{Role: model.ToAPIRole(role), PermissionCodes: codes})
 }
 
 func (h *RBACHandler) UpdateRolePermissions(c *gin.Context) {
 	l := logic.NewRBACLogic(c.Request.Context())
 
-	actorID, ok := commonhttp.CurrentUserID(c, apperrors.CodeUnauthorized, "invalid user context")
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -131,7 +132,7 @@ func (h *RBACHandler) UpdateRolePermissions(c *gin.Context) {
 	}
 	var req contract.UpdateRolePermissionsRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "permission_codes must be an array", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "permission_codes must be an array", http.StatusBadRequest))
 		return
 	}
 	codes, err := l.UpdateRolePermissions(actorID, roleID, req.PermissionCodes, commonhttp.AuditRequest(c))
@@ -145,7 +146,7 @@ func (h *RBACHandler) UpdateRolePermissions(c *gin.Context) {
 func (h *RBACHandler) DeleteRole(c *gin.Context) {
 	l := logic.NewRBACLogic(c.Request.Context())
 
-	actorID, ok := commonhttp.CurrentUserID(c, apperrors.CodeUnauthorized, "invalid user context")
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -172,13 +173,13 @@ func (h *RBACHandler) GetMemberRoles(c *gin.Context) {
 		apperrors.AbortWithError(c, err)
 		return
 	}
-	commonhttp.OK(c, http.StatusOK, contract.MemberRolesResponse{MemberID: memberID, Roles: roles})
+	commonhttp.OK(c, http.StatusOK, contract.MemberRolesResponse{MemberID: memberID, Roles: model.ToAPIRoles(roles)})
 }
 
 func (h *RBACHandler) UpdateMemberRoles(c *gin.Context) {
 	l := logic.NewRBACLogic(c.Request.Context())
 
-	actorID, ok := commonhttp.CurrentUserID(c, apperrors.CodeUnauthorized, "invalid user context")
+	actorID, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -188,7 +189,7 @@ func (h *RBACHandler) UpdateMemberRoles(c *gin.Context) {
 	}
 	var req contract.UpdateMemberRolesRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidRequest, "role_ids must be an array", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidRequest, "role_ids must be an array", http.StatusBadRequest))
 		return
 	}
 	roleIDs, err := l.UpdateMemberRoles(actorID, memberID, req.RoleIDs, commonhttp.AuditRequest(c))
@@ -209,18 +210,17 @@ func (h *RBACHandler) RequirePermission(permissionCode string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		l := logic.NewRBACLogic(c.Request.Context())
 
-		userID, err := uuid.Parse(c.GetString(tenant.ContextUserIDKey))
-		if err != nil {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidIdentity, "user identity is invalid", http.StatusUnauthorized))
+		userID, ok := commonhttp.CurrentUserID(c)
+		if !ok {
 			return
 		}
 		permissions, err := l.PermissionSet(userID)
 		if err != nil {
-			apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodePermissionCheckFailed, "could not verify permission", http.StatusInternalServerError, err))
+			apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodePermissionCheckFailed, "could not verify permission", http.StatusInternalServerError, err))
 			return
 		}
 		if _, allowed := permissions[permissionCode]; !allowed {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeForbidden, "insufficient permission", http.StatusForbidden))
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeForbidden, "insufficient permission", http.StatusForbidden))
 			return
 		}
 		c.Next()
@@ -235,36 +235,22 @@ func RequirePermissionWithDB(db *gorm.DB, permissionCode string) gin.HandlerFunc
 // RequirePermissionWithDB 在短事务中校验权限，适用于 SSE/WebSocket 长连接。
 func (h *RBACHandler) RequirePermissionWithDB(db *gorm.DB, permissionCode string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		userID, err := uuid.Parse(c.GetString(tenant.ContextUserIDKey))
-		if err != nil {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidIdentity, "user identity is invalid", http.StatusUnauthorized))
+		userID, ok := commonhttp.CurrentUserID(c)
+		if !ok {
 			return
 		}
 		tenantID, err := uuid.Parse(c.GetString(tenant.ContextTenantIDKey))
 		if err != nil {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidTenant, "tenant identity is invalid", http.StatusUnauthorized))
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidTenant, "tenant identity is invalid", http.StatusUnauthorized))
 			return
 		}
-		tx := db.WithContext(c.Request.Context()).Begin()
-		if tx.Error != nil {
-			apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeDatabase, "could not verify permission", http.StatusInternalServerError, tx.Error))
-			return
-		}
-		if err := tenant.SetContext(tx, tenantID); err != nil {
-			_ = tx.Rollback().Error
-			apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeTenantContextError, "could not establish tenant context", http.StatusInternalServerError, err))
-			return
-		}
-		tenantCtx := tenant.WithScope(c.Request.Context(), tenant.Scope{DB: tx, TenantID: tenantID})
-		l := logic.NewRBACLogic(tenantCtx)
-		permissions, err := l.PermissionSet(userID)
-		_ = tx.Rollback().Error
+		allowed, err := logic.HasPermissionInTx(c.Request.Context(), db, tenantID, userID, permissionCode)
 		if err != nil {
-			apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodePermissionCheckFailed, "could not verify permission", http.StatusInternalServerError, err))
+			apperrors.AbortWithError(c, err)
 			return
 		}
-		if _, allowed := permissions[permissionCode]; !allowed {
-			apperrors.AbortWithError(c, apperrors.New(apperrors.CodeForbidden, "insufficient permission", http.StatusForbidden))
+		if !allowed {
+			apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeForbidden, "insufficient permission", http.StatusForbidden))
 			return
 		}
 		c.Next()

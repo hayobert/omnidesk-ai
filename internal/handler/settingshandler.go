@@ -33,7 +33,7 @@ func (h *SettingsHandler) Put(c *gin.Context) {
 	l := logic.NewSettingsLogic(c.Request.Context())
 	var req contract.SettingsUpdateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidInput, "settings must be a JSON object", http.StatusBadRequest))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidInput, "settings must be a JSON object", http.StatusBadRequest))
 		return
 	}
 	out, err := l.Update(req.Settings)

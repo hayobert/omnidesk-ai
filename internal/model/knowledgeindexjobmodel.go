@@ -24,7 +24,7 @@ type KnowledgeIndexJobModel struct {
 
 func (KnowledgeIndexJobModel) TableName() string { return "knowledge_index_jobs" }
 
-// KnowledgeIndexJobModelColumns 定义 KnowledgeIndexJobModel 的列名，避免手写字符串。
+// KnowledgeIndexJobModelCol 定义 KnowledgeIndexJobModel 的列名，避免手写字符串。
 var KnowledgeIndexJobModelCol = struct {
 	ID              string
 	TenantID        string

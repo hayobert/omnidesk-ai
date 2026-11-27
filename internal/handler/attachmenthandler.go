@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/hayobert/omnidesk-ai/internal/common/infra"
-
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
@@ -16,7 +14,6 @@ import (
 	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
-	"gorm.io/gorm"
 )
 
 // invalidTenantCode 保留历史对外错误码 "INVALID_TENANT"；
@@ -26,14 +23,14 @@ const invalidTenantCode = "INVALID_TENANT"
 // AttachmentHandler 是 attachment 模块的 HTTP 层，负责请求解析与响应封装。
 type AttachmentHandler struct{}
 
-// New 由主会话装配时调用；visitor 接口在 HTTP 层开启带 RLS 上下文的事务。
+// New 构造 attachment 模块的 HTTP handler；带 RLS 上下文的事务由 logic 层开启。
 func NewAttachmentHandler() *AttachmentHandler { return &AttachmentHandler{} }
 
 func (h *AttachmentHandler) requireStorage(c *gin.Context) bool {
 	l := logic.NewAttachmentLogic(c.Request.Context())
 
 	if !l.StorageConfigured() {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeStorageNotConfigured, "object storage is not configured", http.StatusServiceUnavailable))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeStorageNotConfigured, "object storage is not configured", http.StatusServiceUnavailable))
 		return false
 	}
 	return true
@@ -117,22 +114,22 @@ func (h *AttachmentHandler) UploadVisitor(c *gin.Context) {
 	}
 	tenantID, err := uuid.Parse(c.GetString(tenant.ContextVisitorTenantID))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidVisitorToken, "visitor tenant is invalid", http.StatusUnauthorized))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidVisitorToken, "visitor tenant is invalid", http.StatusUnauthorized))
 		return
 	}
 	channelID, err := uuid.Parse(c.GetString(tenant.ContextVisitorChannelID))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidVisitorToken, "visitor channel is invalid", http.StatusUnauthorized))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidVisitorToken, "visitor channel is invalid", http.StatusUnauthorized))
 		return
 	}
 	customerID, err := uuid.Parse(c.GetString(tenant.ContextVisitorCustomerID))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidVisitorToken, "visitor customer is invalid", http.StatusUnauthorized))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidVisitorToken, "visitor customer is invalid", http.StatusUnauthorized))
 		return
 	}
 	conversationID, err := uuid.Parse(c.Param("conversationID"))
 	if err != nil || conversationID.String() != c.GetString(tenant.ContextVisitorConversationID) {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeVisitorConversationMismatch, "visitor token does not grant access to this conversation", http.StatusForbidden))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeVisitorConversationMismatch, "visitor token does not grant access to this conversation", http.StatusForbidden))
 		return
 	}
 	messageID, err := commonhttp.PathUUIDErr(c, "messageID", apperrors.CodeInvalidMessage, "message id is invalid")
@@ -140,35 +137,12 @@ func (h *AttachmentHandler) UploadVisitor(c *gin.Context) {
 		apperrors.AbortWithError(c, err)
 		return
 	}
-	tx, err := h.beginVisitorTenantTx(c, tenantID, "could not start attachment transaction")
+	l := logic.NewAttachmentLogic(c.Request.Context())
+	uploaded, err := l.UploadVisitorTx(tenantID, conversationID, channelID, customerID, messageID, func() (contract.AttachmentUploadFile, func(), error) {
+		return uploadFile(c)
+	})
 	if err != nil {
 		apperrors.AbortWithError(c, err)
-		return
-	}
-	defer func() { _ = tx.Rollback().Error }()
-	tenantCtx := tenant.WithScope(c.Request.Context(), tenant.Scope{DB: tx, TenantID: tenantID})
-	l := logic.NewAttachmentLogic(tenantCtx)
-	if err := l.VerifyVisitorConversation(conversationID, channelID, customerID); err != nil {
-		apperrors.AbortWithError(c, err)
-		return
-	}
-	if err := l.VerifyVisitorMessage(conversationID, messageID); err != nil {
-		apperrors.AbortWithError(c, err)
-		return
-	}
-	file, closeFile, err := uploadFile(c)
-	if err != nil {
-		apperrors.AbortWithError(c, err)
-		return
-	}
-	defer closeFile()
-	uploaded, err := l.UploadVisitor(conversationID, messageID, file)
-	if err != nil {
-		apperrors.AbortWithError(c, err)
-		return
-	}
-	if err := tx.Commit().Error; err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeDatabase, "could not commit attachment metadata", http.StatusInternalServerError, err))
 		return
 	}
 	commonhttp.Created(c, newUploadResponse(uploaded))
@@ -180,12 +154,12 @@ func (h *AttachmentHandler) DownloadVisitor(c *gin.Context) {
 	}
 	tenantID, err := uuid.Parse(c.GetString(tenant.ContextVisitorTenantID))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeInvalidVisitorToken, "visitor tenant is invalid", http.StatusUnauthorized))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeInvalidVisitorToken, "visitor tenant is invalid", http.StatusUnauthorized))
 		return
 	}
 	conversationID, err := uuid.Parse(c.Param("conversationID"))
 	if err != nil || conversationID.String() != c.GetString(tenant.ContextVisitorConversationID) {
-		apperrors.AbortWithError(c, apperrors.New(apperrors.CodeVisitorConversationMismatch, "visitor token does not grant access to this conversation", http.StatusForbidden))
+		apperrors.AbortWithError(c, apperrors.NewPublic(apperrors.CodeVisitorConversationMismatch, "visitor token does not grant access to this conversation", http.StatusForbidden))
 		return
 	}
 	attachmentID, err := commonhttp.PathUUIDErr(c, "attachmentID", apperrors.CodeInvalidAttachment, "attachment id is invalid")
@@ -193,33 +167,14 @@ func (h *AttachmentHandler) DownloadVisitor(c *gin.Context) {
 		apperrors.AbortWithError(c, err)
 		return
 	}
-	tx, err := h.beginVisitorTenantTx(c, tenantID, "could not start attachment query")
-	if err != nil {
-		apperrors.AbortWithError(c, err)
-		return
-	}
-	defer func() { _ = tx.Rollback().Error }()
-	tenantCtx := tenant.WithScope(c.Request.Context(), tenant.Scope{DB: tx, TenantID: tenantID})
-	l := logic.NewAttachmentLogic(tenantCtx)
-	downloaded, err := l.DownloadVisitor(conversationID, attachmentID)
+	l := logic.NewAttachmentLogic(c.Request.Context())
+	downloaded, err := l.DownloadVisitorTx(tenantID, conversationID, attachmentID)
 	if err != nil {
 		apperrors.AbortWithError(c, err)
 		return
 	}
 	defer downloaded.Object.Close()
 	writeAttachment(c, downloaded, "inline")
-}
-
-func (h *AttachmentHandler) beginVisitorTenantTx(c *gin.Context, tenantID uuid.UUID, beginMessage string) (*gorm.DB, error) {
-	tx := infra.From(c.Request.Context()).DB.WithContext(c.Request.Context()).Begin()
-	if tx.Error != nil {
-		return nil, apperrors.Wrap(apperrors.CodeDatabase, beginMessage, http.StatusInternalServerError, tx.Error)
-	}
-	if err := tenant.SetContext(tx, tenantID); err != nil {
-		_ = tx.Rollback().Error
-		return nil, apperrors.Wrap(apperrors.CodeDatabase, beginMessage, http.StatusInternalServerError, err)
-	}
-	return tx, nil
 }
 
 func writeAttachment(c *gin.Context, downloaded contract.AttachmentDownloadResult, disposition string) {
@@ -242,7 +197,7 @@ func uploadFile(c *gin.Context) (contract.AttachmentUploadFile, func(), error) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxAttachmentSize+(1<<20))
 	file, header, err := c.Request.FormFile("file")
 	if err != nil {
-		return contract.AttachmentUploadFile{}, func() {}, apperrors.New(apperrors.CodeFileRequired, "multipart field 'file' is required", http.StatusBadRequest)
+		return contract.AttachmentUploadFile{}, func() {}, apperrors.NewPublic(apperrors.CodeFileRequired, "multipart field 'file' is required", http.StatusBadRequest)
 	}
 	return contract.AttachmentUploadFile{File: file, Filename: header.Filename, Size: header.Size}, func() { _ = file.Close() }, nil
 }

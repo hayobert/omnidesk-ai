@@ -22,7 +22,7 @@ type UsageRecordModel struct {
 
 func (UsageRecordModel) TableName() string { return "usage_records" }
 
-// UsageRecordModelColumns 定义 UsageRecordModel 的列名，避免手写字符串。
+// UsageRecordModelCol 定义 UsageRecordModel 的列名，避免手写字符串。
 var UsageRecordModelCol = struct {
 	ID         string
 	TenantID   string

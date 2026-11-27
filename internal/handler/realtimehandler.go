@@ -32,12 +32,12 @@ func (h *RealtimeHandler) ConversationEvents(c *gin.Context) {
 
 	tenantID, err := uuid.Parse(c.GetString(tenant.ContextTenantIDKey))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidTenant, "tenant identity is invalid", http.StatusUnauthorized, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidTenant, "tenant identity is invalid", http.StatusUnauthorized, err))
 		return
 	}
 	conversationID, err := uuid.Parse(c.Param("conversationID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidConversationId, "conversationID must be a UUID", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidConversationId, "conversationID must be a UUID", http.StatusBadRequest, err))
 		return
 	}
 	since := time.Now().UTC().Add(-30 * time.Second)
@@ -61,7 +61,7 @@ func (h *RealtimeHandler) ConversationEvents(c *gin.Context) {
 	}
 	flusher, ok := c.Writer.(http.Flusher)
 	if !ok {
-		apperrors.AbortWithError(c, apperrors.New(streamUnsupportedCode, "streaming is not supported", http.StatusInternalServerError))
+		apperrors.AbortWithError(c, apperrors.NewPublic(streamUnsupportedCode, "streaming is not supported", http.StatusInternalServerError))
 		return
 	}
 	c.Header("Content-Type", "text/event-stream")

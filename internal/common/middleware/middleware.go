@@ -45,7 +45,7 @@ func AccessLog(log *zap.Logger) gin.HandlerFunc {
 	}
 }
 
-// recoveryEnvelope converts panics into the same API response envelope.
+// Recovery converts panics into the same API response envelope.
 func Recovery() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {

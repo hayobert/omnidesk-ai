@@ -23,7 +23,7 @@ type RefreshTokenModel struct {
 
 func (RefreshTokenModel) TableName() string { return "refresh_tokens" }
 
-// RefreshTokenModelColumns 定义 RefreshTokenModel 的列名，避免手写字符串。
+// RefreshTokenModelCol 定义 RefreshTokenModel 的列名，避免手写字符串。
 var RefreshTokenModelCol = struct {
 	ID         string
 	TenantID   string

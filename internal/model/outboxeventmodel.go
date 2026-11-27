@@ -27,7 +27,7 @@ type OutboxEventModel struct {
 
 func (OutboxEventModel) TableName() string { return "outbox_events" }
 
-// OutboxEventModelColumns 定义 OutboxEventModel 的列名，避免手写字符串。
+// OutboxEventModelCol 定义 OutboxEventModel 的列名，避免手写字符串。
 var OutboxEventModelCol = struct {
 	ID            string
 	TenantID      string

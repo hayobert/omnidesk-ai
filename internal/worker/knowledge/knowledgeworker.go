@@ -10,6 +10,7 @@ import (
 
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
+	"github.com/hayobert/omnidesk-ai/internal/model"
 	"github.com/hayobert/omnidesk-ai/internal/repo"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -131,7 +132,7 @@ func (w *IndexWorker) process(ctx context.Context, job contract.KnowledgeClaimed
 	if indexCtx.Base.EmbeddingModel != nil && (*indexCtx.Base.EmbeddingModel != modelName || indexCtx.Base.EmbeddingProvider == nil || *indexCtx.Base.EmbeddingProvider != provider) {
 		return errors.New("embedding model mismatch for knowledge base")
 	}
-	return w.repo.SwapDocumentChunks(ctx, w.db, job, indexCtx.Document, chunks, vectors, provider, modelName, dimension)
+	return w.repo.SwapDocumentChunks(ctx, w.db, job, model.FromAPIDocument(indexCtx.Document), chunks, vectors, provider, modelName, dimension)
 }
 
 func safeIndexError(s string) string {

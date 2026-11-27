@@ -25,7 +25,7 @@ type ChannelIntegrationModel struct {
 
 func (ChannelIntegrationModel) TableName() string { return "channel_integrations" }
 
-// ChannelIntegrationModelColumns 定义 ChannelIntegrationModel 的列名，避免手写字符串。
+// ChannelIntegrationModelCol 定义 ChannelIntegrationModel 的列名，避免手写字符串。
 var ChannelIntegrationModelCol = struct {
 	ID                   string
 	TenantID             string

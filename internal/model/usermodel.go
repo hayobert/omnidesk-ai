@@ -23,7 +23,7 @@ type UserModel struct {
 
 func (UserModel) TableName() string { return "users" }
 
-// UserModelColumns 定义 UserModel 的列名，避免手写字符串。
+// UserModelCol 定义 UserModel 的列名，避免手写字符串。
 var UserModelCol = struct {
 	ID           string
 	TenantID     string

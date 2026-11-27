@@ -18,7 +18,7 @@ type AgentPresenceModel struct {
 
 func (AgentPresenceModel) TableName() string { return "agent_presence" }
 
-// AgentPresenceModelColumns 定义 AgentPresenceModel 的列名，避免手写字符串。
+// AgentPresenceModelCol 定义 AgentPresenceModel 的列名，避免手写字符串。
 var AgentPresenceModelCol = struct {
 	TenantID      string
 	UserID        string

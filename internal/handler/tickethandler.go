@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 	apperrors "github.com/hayobert/omnidesk-ai/internal/common/errors"
 	commonhttp "github.com/hayobert/omnidesk-ai/internal/common/http"
-	"github.com/hayobert/omnidesk-ai/internal/common/tenant"
 	"github.com/hayobert/omnidesk-ai/internal/contract"
 	"github.com/hayobert/omnidesk-ai/internal/logic"
 	"github.com/hayobert/omnidesk-ai/internal/model"
@@ -22,19 +21,10 @@ type TicketHandler struct{}
 // NewTicketHandler 构造 ticket 模块的 TicketHandler。
 func NewTicketHandler() *TicketHandler { return &TicketHandler{} }
 
-// currentUserID 解析当前用户 ID，失败时直接写入统一错误响应。
-func (h *TicketHandler) currentUserID(c *gin.Context) (uuid.UUID, bool) {
-	uid, ok := commonhttp.ContextUUID(c, tenant.ContextUserIDKey, apperrors.CodeInvalidUserContext, "user identity is invalid")
-	if !ok {
-		return uuid.Nil, false
-	}
-	return uid, true
-}
-
 func (h *TicketHandler) ticketIDParam(c *gin.Context) (uuid.UUID, bool) {
 	id, err := uuid.Parse(c.Param("ticketID"))
 	if err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidTicketId, "ticketID must be a UUID", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidTicketId, "ticketID must be a UUID", http.StatusBadRequest, err))
 		return uuid.Nil, false
 	}
 	return id, true
@@ -77,13 +67,13 @@ func (h *TicketHandler) List(c *gin.Context) {
 func (h *TicketHandler) Create(c *gin.Context) {
 	l := logic.NewTicketLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
 	var in contract.TicketCreateRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest, err))
 		return
 	}
 	item, err := l.Create(uid, contract.TicketCreateInput{
@@ -120,7 +110,7 @@ func (h *TicketHandler) Get(c *gin.Context) {
 func (h *TicketHandler) Update(c *gin.Context) {
 	l := logic.NewTicketLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -130,7 +120,7 @@ func (h *TicketHandler) Update(c *gin.Context) {
 	}
 	var in contract.UpdateRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest, err))
 		return
 	}
 	item, err := l.Update(uid, id, contract.TicketUpdateInput{
@@ -166,7 +156,7 @@ func (h *TicketHandler) ListComments(c *gin.Context) {
 func (h *TicketHandler) CreateComment(c *gin.Context) {
 	l := logic.NewTicketLogic(c.Request.Context())
 
-	uid, ok := h.currentUserID(c)
+	uid, ok := commonhttp.CurrentUserID(c)
 	if !ok {
 		return
 	}
@@ -176,7 +166,7 @@ func (h *TicketHandler) CreateComment(c *gin.Context) {
 	}
 	var in contract.CommentRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		apperrors.AbortWithError(c, apperrors.Wrap(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest, err))
+		apperrors.AbortWithError(c, apperrors.WrapPublic(apperrors.CodeInvalidRequest, "invalid request body", http.StatusBadRequest, err))
 		return
 	}
 	item, err := l.CreateComment(uid, id, contract.TicketCommentInput{Body: in.Body, IsInternal: in.IsInternal})
@@ -186,9 +176,6 @@ func (h *TicketHandler) CreateComment(c *gin.Context) {
 	}
 	commonhttp.Created(c, item)
 }
-
-// ticketUserIDKey 与 auth.ContextUserID 的取值保持一致，避免 handler 层引入旧业务包。
-const ticketUserIDKey = "auth_user_id"
 
 func newTicketItem(t model.TicketModel) contract.TicketItem {
 	return contract.TicketItem{

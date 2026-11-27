@@ -21,7 +21,7 @@ type PromptVersionModel struct {
 
 func (PromptVersionModel) TableName() string { return "prompt_versions" }
 
-// PromptVersionModelColumns 定义 PromptVersionModel 的列名，避免手写字符串。
+// PromptVersionModelCol 定义 PromptVersionModel 的列名，避免手写字符串。
 var PromptVersionModelCol = struct {
 	ID        string
 	TenantID  string
